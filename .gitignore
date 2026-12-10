@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Java / Spring Boot / Maven
+apps/api/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Node / React / Vite / Widget
+node_modules/
+dist/
+.vite/
+*.local
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local AI / Agent customizations
+.agents/
+AGENTS.md
+GEMINI.md

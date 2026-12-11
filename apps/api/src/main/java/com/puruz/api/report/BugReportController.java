@@ -1,0 +1,71 @@
+package com.puruz.api.report;
+
+import com.puruz.api.auth.AuthenticatedUser;
+import com.puruz.api.common.PageResponse;
+import com.puruz.api.report.BugReportDtos.BugReportResponse;
+import com.puruz.api.report.BugReportDtos.UpdateReportStatusRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/projects/{projectId}/reports")
+public class BugReportController {
+
+    private final BugReportService bugReportService;
+
+    public BugReportController(BugReportService bugReportService) {
+        this.bugReportService = bugReportService;
+    }
+
+    @GetMapping
+    public PageResponse<BugReportResponse> listReports(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @RequestParam(required = false) ReportStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return bugReportService.listReports(currentUser.id(), projectId, status, page, size);
+    }
+
+    @GetMapping("/{reportId}")
+    public BugReportResponse getReport(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId
+    ) {
+        return bugReportService.getReport(currentUser.id(), projectId, reportId);
+    }
+
+    @PatchMapping("/{reportId}/status")
+    public BugReportResponse updateStatus(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId,
+            @Valid @RequestBody UpdateReportStatusRequest request
+    ) {
+        return bugReportService.updateStatus(currentUser.id(), projectId, reportId, request.status());
+    }
+
+    @DeleteMapping("/{reportId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteReport(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId
+    ) {
+        bugReportService.deleteReport(currentUser.id(), projectId, reportId);
+    }
+}

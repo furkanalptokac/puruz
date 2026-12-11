@@ -15,7 +15,7 @@ const apiDir = resolve(rootDir, 'apps/api');
 const srcDir = resolve(apiDir, 'src');
 
 console.log('[puruz] Ensuring PostgreSQL is running...');
-const dbResult = spawnSync('docker', ['compose', 'up', '-d'], {
+const dbResult = spawnSync('docker', ['compose', 'up', '-d', '--wait'], {
   cwd: rootDir,
   stdio: 'inherit',
 });

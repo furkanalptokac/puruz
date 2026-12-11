@@ -1,0 +1,47 @@
+import type { BugReportResponse, PageResponse, ReportStatus } from '../types/api';
+import { apiRequest } from './client';
+
+export interface ListReportsParams {
+  projectId: string;
+  status?: ReportStatus | 'ALL';
+  page?: number;
+  size?: number;
+}
+
+export function listProjectReports({
+  projectId,
+  status,
+  page = 0,
+  size = 20,
+}: ListReportsParams): Promise<PageResponse<BugReportResponse>> {
+  const search = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  if (status && status !== 'ALL') {
+    search.set('status', status);
+  }
+  return apiRequest<PageResponse<BugReportResponse>>(
+    `/api/v1/projects/${projectId}/reports?${search.toString()}`
+  );
+}
+
+export function updateReportStatus(
+  projectId: string,
+  reportId: string,
+  status: ReportStatus
+): Promise<BugReportResponse> {
+  return apiRequest<BugReportResponse>(
+    `/api/v1/projects/${projectId}/reports/${reportId}/status`,
+    {
+      method: 'PATCH',
+      body: { status },
+    }
+  );
+}
+
+export function deleteReport(projectId: string, reportId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/projects/${projectId}/reports/${reportId}`, {
+    method: 'DELETE',
+  });
+}

@@ -1,0 +1,69 @@
+export type ReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
+export type ReportSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  user: UserResponse;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  displayName: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface ProjectResponse {
+  id: string;
+  name: string;
+  publicKey: string;
+  allowedOrigins: string | null;
+  createdAt: string;
+}
+
+export interface CreateProjectRequest {
+  name: string;
+  allowedOrigins?: string;
+}
+
+export interface BugReportResponse {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string;
+  status: ReportStatus;
+  severity: ReportSeverity;
+  pageUrl: string | null;
+  userAgent: string | null;
+  reporterEmail: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PageResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface ProblemDetail {
+  title?: string;
+  status?: number;
+  detail?: string;
+  fieldErrors?: Record<string, string>;
+}

@@ -29,7 +29,7 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        String normalizedAvatar = normalizeAndValidateAvatar(request.avatarUrl());
+        String normalizedAvatar = normalizeAndValidateAvatar(request.avatarUrl(), user.getAvatarUrl());
         user.updateProfile(request.displayName().trim(), normalizedAvatar);
         User saved = userRepository.save(user);
         return UserResponse.from(saved);
@@ -48,21 +48,22 @@ public class UserService {
         userRepository.save(user);
     }
 
-    private String normalizeAndValidateAvatar(String rawAvatar) {
+    private String normalizeAndValidateAvatar(String rawAvatar, String existingAvatar) {
         if (rawAvatar == null || rawAvatar.isBlank()) {
             return null;
         }
         String trimmed = rawAvatar.trim();
         String lower = trimmed.toLowerCase(Locale.ROOT);
 
-        boolean safeHttpUrl = lower.startsWith("https://") || lower.startsWith("http://");
+        boolean unchangedLegacyUrl = trimmed.equals(existingAvatar)
+                && (lower.startsWith("https://") || lower.startsWith("http://"));
         boolean safeRasterDataUrl = lower.startsWith("data:image/png;base64,")
                 || lower.startsWith("data:image/jpeg;base64,")
                 || lower.startsWith("data:image/webp;base64,");
 
-        if (!safeHttpUrl && !safeRasterDataUrl) {
+        if (!unchangedLegacyUrl && !safeRasterDataUrl) {
             throw new BadRequestException(
-                    "Avatar must be an http(s) image URL or a PNG, JPEG, or WebP data URL"
+                    "Avatar must be a PNG, JPEG, or WebP data URL"
             );
         }
         return trimmed;

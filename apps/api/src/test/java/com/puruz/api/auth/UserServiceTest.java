@@ -39,9 +39,10 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_savesTrimmedNameAndSafeAvatar() {
+    void updateProfile_keepsExistingLegacyAvatarWhenRenaming() {
         UUID userId = UUID.randomUUID();
         User user = new User("dev@puruz.dev", "hash", "Old Name");
+        user.updateProfile("Old Name", "https://example.com/avatar.png");
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -76,6 +77,8 @@ class UserServiceTest {
         User user = new User("dev@puruz.dev", "hash", "Dev");
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
+        assertThrows(BadRequestException.class, () -> userService.updateProfile(
+                userId, new UpdateProfileRequest("Dev", "https://example.com/new.png")));
         assertThrows(
                 BadRequestException.class,
                 () -> userService.updateProfile(userId, new UpdateProfileRequest("Dev", "javascript:alert(1)"))

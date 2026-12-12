@@ -1,3 +1,4 @@
+import palette from '../../design/palette.css?inline';
 export type ReportSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface PuruzWidgetConfig {
@@ -33,7 +34,7 @@ const WIDGET_STYLES = `
   bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 2147483647;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #0f172a;
+  color: var(--text);
 }
 
 * {
@@ -47,18 +48,18 @@ const WIDGET_STYLES = `
   padding: 10px 16px;
   border-radius: 999px;
   border: none;
-  background: #07594f;
-  color: #ffffff;
+  background: var(--graphite);
+  color: var(--paper);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(38, 140, 107, 0.38);
+  box-shadow: var(--shadow-card);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .pp-launcher:hover {
-  background: #087265;
+  background: var(--pine);
   transform: translateY(-1px);
 }
 
@@ -73,10 +74,10 @@ const WIDGET_STYLES = `
   width: 360px;
   max-height: calc(100dvh - 88px - env(safe-area-inset-bottom));
   max-width: calc(100vw - 32px);
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--paper);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+  box-shadow: var(--shadow-modal);
   margin-bottom: 12px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -92,8 +93,8 @@ const WIDGET_STYLES = `
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f0f7ed;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .pp-title {
@@ -101,13 +102,13 @@ const WIDGET_STYLES = `
   font-size: 18px;
   letter-spacing: -.03em;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text);
 }
 
 .pp-close {
   border: none;
   background: transparent;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -116,8 +117,8 @@ const WIDGET_STYLES = `
 }
 
 .pp-close:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: var(--border);
+  color: var(--text);
 }
 
 .pp-body {
@@ -139,7 +140,7 @@ const WIDGET_STYLES = `
 .pp-field label {
   font-size: 12px;
   font-weight: 600;
-  color: #334155;
+  color: var(--text);
 }
 
 .pp-field input,
@@ -147,12 +148,12 @@ const WIDGET_STYLES = `
 .pp-field select {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-hover);
   border-radius: 8px;
   font-family: inherit;
   font-size: 13px;
-  color: #0f172a;
-  background: #ffffff;
+  color: var(--text);
+  background: var(--paper);
 }
 
 .pp-field textarea {
@@ -163,16 +164,16 @@ const WIDGET_STYLES = `
 .pp-field input:focus,
 .pp-field textarea:focus,
 .pp-field select:focus {
-  outline: 2px solid rgba(38, 140, 107, 0.25);
-  border-color: #087265;
+  outline: 2px solid var(--accent-ring);
+  border-color: var(--pine);
 }
 
 .pp-submit {
   border: none;
   border-radius: 8px;
   padding: 10px 14px;
-  background: #087265;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--paper);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -180,7 +181,7 @@ const WIDGET_STYLES = `
 }
 
 .pp-submit:hover:not(:disabled) {
-  background: #07594f;
+  background: var(--graphite);
 }
 
 .pp-submit:disabled {
@@ -197,22 +198,27 @@ const WIDGET_STYLES = `
 
 .pp-feedback.error {
   display: block;
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
 }
 
-.pp-feedback.success {
-  display: block;
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+.pp-toast:not(:empty) {
+  max-width: calc(100vw - 32px);
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
 }
 
 .pp-footer {
   margin-top: 10px;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-muted);
   text-align: right;
 }
 `;
@@ -245,7 +251,7 @@ export function init(config: PuruzWidgetConfig): void {
     const shadow = host.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
-    style.textContent = WIDGET_STYLES;
+    style.textContent = palette + WIDGET_STYLES;
 
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'display:grid;justify-items:end';
@@ -284,6 +290,7 @@ export function init(config: PuruzWidgetConfig): void {
           <div class="pp-footer">Powered by Pürüz</div>
         </div>
       </div>
+      <div class="pp-toast" role="status" aria-atomic="true"></div>
       <button type="button" class="pp-launcher" aria-expanded="false">
         <span class="pp-brand-icon" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="18" height="18"><path d="M9 39h14l8-17 9 23 6-12h9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><circle cx="23" cy="14" r="3.3"/><circle cx="39" cy="14" r="3.3"/></g></svg>
@@ -300,9 +307,11 @@ export function init(config: PuruzWidgetConfig): void {
     const closeBtn = shadow.querySelector<HTMLButtonElement>('.pp-close');
     const form = shadow.querySelector<HTMLFormElement>('.pp-form');
     const feedback = shadow.querySelector<HTMLDivElement>('.pp-feedback');
+    const toast = shadow.querySelector<HTMLDivElement>('.pp-toast');
+    let toastTimeout: number | undefined;
     const submitBtn = shadow.querySelector<HTMLButtonElement>('.pp-submit');
 
-    if (!panel || !launcher || !closeBtn || !form || !feedback || !submitBtn) {
+    if (!panel || !launcher || !closeBtn || !form || !feedback || !toast || !submitBtn) {
       console.warn('[Pürüz] Failed to initialize widget DOM.');
       return;
     }
@@ -318,7 +327,7 @@ export function init(config: PuruzWidgetConfig): void {
       }
     };
 
-    const showFeedback = (kind: 'error' | 'success' | null, message = '') => {
+    const showFeedback = (kind: 'error' | null, message = '') => {
       feedback.className = kind ? `pp-feedback ${kind}` : 'pp-feedback';
       feedback.textContent = message;
     };
@@ -393,7 +402,10 @@ export function init(config: PuruzWidgetConfig): void {
 
         const created = (await response.json()) as IngestResponse;
         form.reset();
-        showFeedback('success', `Thanks! Report received (${created.id.slice(0, 8)}).`);
+        if (panel.classList.contains('open')) setOpen(false);
+        toast.textContent = `Report received (${created.id.slice(0, 8)}).`;
+        window.clearTimeout(toastTimeout);
+        toastTimeout = window.setTimeout(() => { toast.textContent = ''; }, 5000);
       } catch (err) {
         console.warn('[Pürüz] Failed to submit bug report:', err);
         showFeedback('error', 'Network error while sending report. Please try again.');

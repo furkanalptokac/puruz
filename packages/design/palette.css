@@ -1,0 +1,68 @@
+/* Neutral work surfaces. Blue identifies navigation, pine marks completion, amber marks work needing attention. */
+:root, :host, .theme-preview[data-theme='light'] {
+  color-scheme: light;
+  --linen: #eff0f2;
+  --paper: #f9f9f8;
+  --stone: #e9ebee;
+  --line: #d6d9de;
+  --slate: #606775;
+  --ink: #22252c;
+  --graphite: #17191d;
+  --pine: #365c49;
+  --sage: #82c4a2;
+  --clay: #a03c39;
+  --rose: #f19a95;
+  --bg: var(--linen);
+  --surface: var(--paper);
+  --surface-muted: var(--stone);
+  --surface-elevated: var(--paper);
+  --border: var(--line);
+  --border-hover: var(--slate);
+  --text: var(--ink);
+  --text-muted: var(--slate);
+  --accent: var(--ink);
+  --accent-hover: var(--graphite);
+  --on-accent: var(--paper);
+  --danger: var(--clay);
+  --danger-solid-hover: var(--ink);
+  --on-danger: var(--paper);
+  --nav-surface: #e9ebef;
+  --link: #355d9e;
+  --attention: #835817;
+  --selection: color-mix(in srgb, var(--link) 9%, var(--surface));
+  --success: var(--pine);
+  --code-bg: var(--graphite);
+  --code-text: var(--linen);
+  --code-border: var(--slate);
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --accent-border: color-mix(in srgb, var(--accent) 36%, var(--surface));
+  --accent-ring: color-mix(in srgb, var(--link) 26%, transparent);
+  --danger-bg: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  --danger-border: color-mix(in srgb, var(--danger) 32%, var(--surface));
+  --success-bg: color-mix(in srgb, var(--success) 9%, var(--surface));
+  --success-border: color-mix(in srgb, var(--success) 32%, var(--surface));
+  --shadow-card: 0 2px 6px color-mix(in srgb, var(--graphite) 9%, transparent);
+  --shadow-modal: 0 16px 48px color-mix(in srgb, var(--graphite) 28%, transparent);
+  --backdrop: color-mix(in srgb, var(--graphite) 52%, transparent);
+}
+
+:root[data-theme='dark'], .theme-preview[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: var(--graphite);
+  --surface: var(--ink);
+  --surface-muted: color-mix(in srgb, var(--slate) 27%, var(--ink));
+  --surface-elevated: var(--ink);
+  --border: color-mix(in srgb, var(--slate) 56%, var(--ink));
+  --text: #e0e2e7;
+  --text-muted: #a8aeb9;
+  --accent: #cbd1dc;
+  --accent-hover: var(--paper);
+  --on-accent: var(--graphite);
+  --danger: var(--rose);
+  --danger-solid-hover: var(--paper);
+  --on-danger: var(--graphite);
+  --nav-surface: #1b1d23;
+  --link: #98b8f5;
+  --attention: #e5b865;
+  --success: var(--sage);
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@puruz/svelte",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "svelte-package -i src -o dist"
+  },
+  "peerDependencies": {
+    "@puruz/widget": "^0.1.0",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@puruz/widget": "workspace:*",
+    "typescript": "^5.8.3",
+    "svelte": "^5.46.1",
+    "@sveltejs/package": "^2.5.0"
+  },
+  "svelte": "./dist/index.js"
+}

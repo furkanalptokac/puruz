@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -12,13 +13,12 @@
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly"
   },
-  "dependencies": {
-    "@puruz/widget": "workspace:*"
-  },
   "peerDependencies": {
-    "react": ">=18.0.0"
+    "react": ">=18.0.0",
+    "@puruz/widget": "^0.1.0"
   },
   "devDependencies": {
+    "@puruz/widget": "workspace:*",
     "@types/react": "^19.1.2",
     "react": "^19.1.0",
     "typescript": "^5.8.3",

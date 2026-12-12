@@ -1,0 +1,25 @@
+{
+  "name": "@puruz/vue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "peerDependencies": {
+    "@puruz/widget": "^0.1.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@puruz/widget": "workspace:*",
+    "typescript": "^5.8.3",
+    "vue": "^3.5.22"
+  }
+}

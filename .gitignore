@@ -14,6 +14,7 @@ apps/api/target/
 node_modules/
 dist/
 .vite/
+.svelte-kit/
 *.tsbuildinfo
 *.local
 

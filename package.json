@@ -10,7 +10,12 @@
     "dev:widget": "pnpm --filter @puruz/widget dev",
     "build:web": "pnpm --filter @puruz/web build",
     "build:widget": "pnpm --filter @puruz/widget build",
-    "build:react": "pnpm --filter @puruz/react build",
+    "build:react": "pnpm --filter @puruz/react... build",
+    "build:angular": "pnpm --filter @puruz/angular... build",
+    "build:vue": "pnpm --filter @puruz/vue... build",
+    "build:svelte": "pnpm --filter @puruz/svelte... build",
+    "build:integrations": "pnpm --filter \"./packages/*\" -r run build && node scripts/stage-integrations.mjs",
+    "test:integrations": "pnpm build:integrations && node --test scripts/integrations.test.mjs",
     "test:api": "mvn -f apps/api/pom.xml test"
   }
 }

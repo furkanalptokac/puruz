@@ -2,3 +2,6 @@ packages:
   - "apps/web"
   - "packages/widget"
   - "packages/react"
+  - "packages/angular"
+  - "packages/vue"
+  - "packages/svelte"

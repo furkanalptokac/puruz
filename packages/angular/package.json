@@ -1,0 +1,33 @@
+{
+  "name": "@puruz/angular",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "ngc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@puruz/widget": "^0.1.0",
+    "@angular/core": ">=20.3.0",
+    "@angular/common": ">=20.3.0"
+  },
+  "devDependencies": {
+    "@puruz/widget": "workspace:*",
+    "typescript": "^5.8.3",
+    "@angular/core": "~20.3.10",
+    "@angular/common": "~20.3.10",
+    "@angular/compiler-cli": "~20.3.10",
+    "@angular/compiler": "~20.3.10",
+    "rxjs": "^7.8.2"
+  },
+  "dependencies": {
+    "tslib": "^2.8.1"
+  }
+}

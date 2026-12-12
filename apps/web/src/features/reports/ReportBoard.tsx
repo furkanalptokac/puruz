@@ -1,15 +1,34 @@
+import {
+  ArrowLeft,
+  Check,
+  Clock,
+  Code2,
+  Copy,
+  Globe,
+  Inbox,
+  KeyRound,
+  Mail,
+  Monitor,
+  RefreshCw,
+  Settings,
+  Trash2,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { getApiBaseUrl } from '../../api/client';
 import { deleteReport, listProjectReports, updateReportStatus } from '../../api/reports';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import type {
   BugReportResponse,
   PageResponse,
   ProjectResponse,
   ReportStatus,
 } from '../../types/api';
+import { EmbedCodeModal } from '../projects/EmbedCodeModal';
+import { ProjectSettingsModal } from '../projects/ProjectSettingsModal';
 
 interface ReportBoardProps {
   project: ProjectResponse;
+  onProjectUpdated: (project: ProjectResponse) => void;
+  onProjectDeleted: (projectId: string) => void;
 }
 
 const STATUS_OPTIONS: ReportStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
@@ -21,7 +40,11 @@ const FILTER_TABS: Array<{ label: string; value: ReportStatus | 'ALL' }> = [
   { label: 'Closed', value: 'CLOSED' },
 ];
 
-export function ReportBoard({ project }: ReportBoardProps) {
+export function ReportBoard({
+  project,
+  onProjectUpdated,
+  onProjectDeleted,
+}: ReportBoardProps) {
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<BugReportResponse> | null>(null);
@@ -29,7 +52,10 @@ export function ReportBoard({ project }: ReportBoardProps) {
   const [error, setError] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [busyReportId, setBusyReportId] = useState<string | null>(null);
-  const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+  const [keyCopied, setKeyCopied] = useState(false);
+  const [embedModalOpen, setEmbedModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [pendingDeleteReport, setPendingDeleteReport] = useState<BugReportResponse | null>(null);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -81,70 +107,91 @@ export function ReportBoard({ project }: ReportBoardProps) {
     }
   }
 
-  async function handleDelete(reportId: string) {
+  async function handleConfirmDeleteReport() {
+    if (!pendingDeleteReport) return;
+    const reportId = pendingDeleteReport.id;
     setBusyReportId(reportId);
     setError(null);
     try {
       await deleteReport(project.id, reportId);
+      setPendingDeleteReport(null);
       if (selectedReportId === reportId) {
         setSelectedReportId(null);
       }
       await loadReports();
     } catch (err) {
+      setPendingDeleteReport(null);
       setError(err instanceof Error ? err.message : 'Failed to delete report.');
     } finally {
       setBusyReportId(null);
     }
   }
 
-  async function copyText(label: string, text: string) {
+  async function handleCopyKey() {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedLabel(label);
-      setTimeout(() => setCopiedLabel(null), 1800);
+      await navigator.clipboard.writeText(project.publicKey);
+      setKeyCopied(true);
+      window.setTimeout(() => setKeyCopied(false), 1800);
     } catch {
-      setCopiedLabel(null);
+      setKeyCopied(false);
     }
   }
-
-  const apiBaseUrl = getApiBaseUrl();
-  const embedSnippet = `<script src="https://your-cdn/puruz-widget.iife.js" data-project-key="${project.publicKey}" data-api-url="${apiBaseUrl}"></script>`;
 
   const selectedReport =
     data?.items.find((item) => item.id === selectedReportId) ?? data?.items[0] ?? null;
 
+  const shortKey = `${project.publicKey.slice(0, 10)}…${project.publicKey.slice(-4)}`;
+
   return (
     <section className="board">
       <header className="board-header">
-        <div>
-          <h2 className="board-title">{project.name}</h2>
-          <p className="board-meta">
-            Public key: <code className="inline-code">{project.publicKey}</code>
+        <div className="board-header-left">
+          <div className="board-heading"><p>{project.name}</p><h1 className="board-title">Report inbox</h1></div>
+          <div className="board-key-chip" title={project.publicKey}>
+            <KeyRound size={12} strokeWidth={2} aria-hidden="true" />
+            <span>{shortKey}</span>
             <button
               type="button"
-              className="btn-link"
-              onClick={() => void copyText('key', project.publicKey)}
+              className="chip-icon-btn"
+              onClick={() => void handleCopyKey()}
+              aria-label={keyCopied ? 'Public key copied' : 'Copy public key'}
+              title={keyCopied ? 'Copied!' : 'Copy public key'}
             >
-              {copiedLabel === 'key' ? 'Copied!' : 'Copy key'}
+              {keyCopied ? <Check size={13} strokeWidth={2.4} /> : <Copy size={13} strokeWidth={2} />}
             </button>
-            <span className="dot-sep">·</span>
-            <button
-              type="button"
-              className="btn-link"
-              onClick={() => void copyText('snippet', embedSnippet)}
-            >
-              {copiedLabel === 'snippet' ? 'Snippet copied!' : 'Copy widget embed snippet'}
-            </button>
-          </p>
+          </div>
         </div>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => void loadReports()}
-          disabled={loading}
-        >
-          Refresh
-        </button>
+
+        <div className="board-toolbar">
+          <button
+            type="button"
+            className="btn-secondary btn-icon-inline"
+            onClick={() => setEmbedModalOpen(true)}
+            aria-label="Install widget"
+            title="Install widget (<script> / React)"
+          >
+            <Code2 size={16} strokeWidth={2} /> Install widget
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => void loadReports()}
+            disabled={loading}
+            aria-label="Refresh reports"
+            title="Refresh reports"
+          >
+            <RefreshCw size={15} strokeWidth={2} className={loading ? 'spin' : undefined} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setSettingsModalOpen(true)}
+            aria-label="Project settings"
+            title="Project settings"
+          >
+            <Settings size={16} strokeWidth={2} />
+          </button>
+        </div>
       </header>
 
       <div className="filter-bar" role="tablist" aria-label="Filter reports by status">
@@ -176,19 +223,28 @@ export function ReportBoard({ project }: ReportBoardProps) {
       {loading && <div className="state-box">Loading bug reports...</div>}
 
       {!loading && data && data.items.length === 0 && (
-        <div className="state-box">
-          <h3>No bug reports yet</h3>
+        <div className="state-box empty-board-box">
+          <div className="empty-icon-circle" aria-hidden="true">
+            <Inbox size={22} strokeWidth={1.8} />
+          </div>
+          <h3>{statusFilter === 'ALL' ? 'Your inbox is ready' : 'No matching reports'}</h3>
           <p>
-            Embed the Pürüz widget on your site with key{' '}
-            <code className="inline-code">{project.publicKey}</code> and submit a report to see it
-            appear here.
+            {statusFilter === 'ALL' ? 'Install the widget to collect your first bug report.' : 'Try another status to see more reports.'}
           </p>
-          <pre className="code-block">{embedSnippet}</pre>
+          <button
+            type="button"
+            className="btn-primary btn-icon-inline"
+            style={{ marginTop: '14px' }}
+            onClick={() => statusFilter === 'ALL' ? setEmbedModalOpen(true) : setStatusFilter('ALL')}
+          >
+            <Code2 size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{statusFilter === 'ALL' ? 'Get install snippet' : 'View all reports'}</span>
+          </button>
         </div>
       )}
 
       {!loading && data && data.items.length > 0 && (
-        <div className="reports-split">
+        <div className={selectedReportId && selectedReport?.id === selectedReportId ? "reports-split reading" : "reports-split"}>
           <div className="report-list-pane">
             {data.items.map((report) => {
               const isSelected = selectedReport?.id === report.id;
@@ -243,6 +299,7 @@ export function ReportBoard({ project }: ReportBoardProps) {
 
           {selectedReport && (
             <article className="report-detail-pane">
+              <button type="button" className="back-to-list btn-secondary" onClick={() => setSelectedReportId(null)}><ArrowLeft size={14} /> Reports</button>
               <div className="detail-header">
                 <div className="detail-badges">
                   <span className={`badge severity-${selectedReport.severity.toLowerCase()}`}>
@@ -272,11 +329,13 @@ export function ReportBoard({ project }: ReportBoardProps) {
                   </label>
                   <button
                     type="button"
-                    className="btn-danger btn-sm"
+                    className="icon-btn icon-btn-danger"
                     disabled={busyReportId === selectedReport.id}
-                    onClick={() => void handleDelete(selectedReport.id)}
+                    onClick={() => setPendingDeleteReport(selectedReport)}
+                    aria-label="Delete report"
+                    title="Delete report"
                   >
-                    Delete
+                    <Trash2 size={15} strokeWidth={2} />
                   </button>
                 </div>
               </div>
@@ -285,27 +344,81 @@ export function ReportBoard({ project }: ReportBoardProps) {
               <p className="detail-description">{selectedReport.description}</p>
 
               <dl className="metadata-grid">
-                <div>
-                  <dt>Page URL</dt>
-                  <dd>{selectedReport.pageUrl ?? '—'}</dd>
+                <div className="meta-card">
+                  <dt>
+                    <Globe size={12} strokeWidth={2} aria-hidden="true" />
+                    <span>Page URL</span>
+                  </dt>
+                  <dd>
+                    {selectedReport.pageUrl ? (
+                      <a
+                        href={selectedReport.pageUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="meta-link"
+                      >
+                        {selectedReport.pageUrl}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
                 </div>
-                <div>
-                  <dt>Reporter Email</dt>
+                <div className="meta-card">
+                  <dt>
+                    <Mail size={12} strokeWidth={2} aria-hidden="true" />
+                    <span>Reporter</span>
+                  </dt>
                   <dd>{selectedReport.reporterEmail ?? 'Anonymous'}</dd>
                 </div>
-                <div>
-                  <dt>User Agent</dt>
-                  <dd className="mono-small">{selectedReport.userAgent ?? '—'}</dd>
-                </div>
-                <div>
-                  <dt>Submitted</dt>
+                <div className="meta-card">
+                  <dt>
+                    <Clock size={12} strokeWidth={2} aria-hidden="true" />
+                    <span>Submitted</span>
+                  </dt>
                   <dd>{new Date(selectedReport.createdAt).toLocaleString()}</dd>
+                </div>
+                <div className="meta-card">
+                  <dt>
+                    <Monitor size={12} strokeWidth={2} aria-hidden="true" />
+                    <span>User Agent</span>
+                  </dt>
+                  <dd className="mono-small">{selectedReport.userAgent ?? '—'}</dd>
                 </div>
               </dl>
             </article>
           )}
         </div>
       )}
+
+      <EmbedCodeModal
+        open={embedModalOpen}
+        project={project}
+        onClose={() => setEmbedModalOpen(false)}
+      />
+
+      <ProjectSettingsModal
+        open={settingsModalOpen}
+        project={project}
+        onClose={() => setSettingsModalOpen(false)}
+        onProjectUpdated={onProjectUpdated}
+        onProjectDeleted={onProjectDeleted}
+      />
+
+      <ConfirmModal
+        open={pendingDeleteReport !== null}
+        title="Delete bug report?"
+        description={
+          pendingDeleteReport
+            ? `"${pendingDeleteReport.title}" will be permanently removed from this project.`
+            : ''
+        }
+        confirmLabel="Delete report"
+        tone="danger"
+        busy={pendingDeleteReport !== null && busyReportId === pendingDeleteReport.id}
+        onConfirm={handleConfirmDeleteReport}
+        onCancel={() => setPendingDeleteReport(null)}
+      />
     </section>
   );
 }

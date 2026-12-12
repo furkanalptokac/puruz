@@ -5,7 +5,18 @@ export interface UserResponse {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl: string | null;
   createdAt: string;
+}
+
+export interface UpdateProfileRequest {
+  displayName: string;
+  avatarUrl?: string | null;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface AuthResponse {
@@ -35,6 +46,11 @@ export interface ProjectResponse {
 }
 
 export interface CreateProjectRequest {
+  name: string;
+  allowedOrigins?: string;
+}
+
+export interface UpdateProjectRequest {
   name: string;
   allowedOrigins?: string;
 }

@@ -1,6 +1,10 @@
 import { LogOut, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { createProject, listProjects } from './api/projects';
+import { ConfirmModal } from './components/ConfirmModal';
+import { PuruzLogo } from './components/PuruzLogo';
+import { UserAvatar } from './components/UserAvatar';
+import { UserSettingsModal } from './features/account/UserSettingsModal';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { AuthPage } from './features/auth/AuthPage';
 import { CreateProjectModal } from './features/projects/CreateProjectModal';
@@ -11,12 +15,14 @@ import { ThemeToggle } from './features/theme/ThemeToggle';
 import type { ProjectResponse } from './types/api';
 
 function DashboardShell() {
-  const { user, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const loadProjects = useCallback(async () => {
     setLoadingProjects(true);
@@ -48,25 +54,45 @@ function DashboardShell() {
     setSelectedProjectId(created.id);
   }
 
+  function handleProjectUpdated(updated: ProjectResponse) {
+    setProjects((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+  }
+
+  function handleProjectDeleted(projectId: string) {
+    setProjects((prev) => {
+      const remaining = prev.filter((item) => item.id !== projectId);
+      setSelectedProjectId((current) =>
+        current === projectId ? (remaining[0]?.id ?? null) : current
+      );
+      return remaining;
+    });
+  }
+
   const selectedProject = projects.find((p) => p.id === selectedProjectId) ?? null;
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-brand">
-          <span className="brand-dot" aria-hidden="true" />
-          <strong>Pürüz</strong>
-          <span className="topbar-tag">Triage Dashboard</span>
+          <PuruzLogo height={26} />
         </div>
         <div className="topbar-user">
-          <span className="user-pill">
-            {user?.displayName} ({user?.email})
-          </span>
+          {user && (
+            <button
+              type="button"
+              className="profile-trigger"
+              onClick={() => setAccountModalOpen(true)}
+              title="Account settings"
+            >
+              <UserAvatar name={user.displayName} avatarUrl={user.avatarUrl} size="sm" />
+              <span className="profile-trigger-name">{user.displayName}</span>
+            </button>
+          )}
           <ThemeToggle />
           <button
             type="button"
             className="icon-btn icon-btn-danger"
-            onClick={logout}
+            onClick={() => setLogoutConfirmOpen(true)}
             aria-label="Sign out"
             title="Sign out"
           >
@@ -88,7 +114,14 @@ function DashboardShell() {
 
         <main className="main-content">
           {selectedProject ? (
-            <ReportBoard project={selectedProject} />
+            <ReportBoard
+              key={selectedProject.id}
+              project={selectedProject}
+              onProjectUpdated={handleProjectUpdated}
+              onProjectDeleted={handleProjectDeleted}
+            />
+          ) : loadingProjects || projectsError ? (
+            <p className="muted-state">{loadingProjects ? 'Loading workspace…' : 'Projects are unavailable. Retry from the project menu.'}</p>
           ) : (
             <div className="state-box welcome-box">
               <h2>Welcome to Pürüz</h2>
@@ -113,6 +146,28 @@ function DashboardShell() {
         open={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         onCreate={handleCreateProject}
+      />
+
+      {user && (
+        <UserSettingsModal
+          open={accountModalOpen}
+          user={user}
+          onClose={() => setAccountModalOpen(false)}
+          onUserUpdated={updateUser}
+        />
+      )}
+
+      <ConfirmModal
+        open={logoutConfirmOpen}
+        title="Sign out of Pürüz?"
+        description="You will need to enter your email and password again to access your projects."
+        confirmLabel="Sign out"
+        tone="danger"
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          logout();
+        }}
+        onCancel={() => setLogoutConfirmOpen(false)}
       />
     </div>
   );

@@ -9,6 +9,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (payload: LoginRequest) => Promise<void>;
   register: (payload: RegisterRequest) => Promise<void>;
+  updateUser: (user: UserResponse) => void;
   logout: () => void;
 }
 
@@ -57,13 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
   }, []);
 
+  const updateUser = useCallback((nextUser: UserResponse) => {
+    setUser(nextUser);
+  }, []);
+
   const logout = useCallback(() => {
     setStoredToken(null);
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

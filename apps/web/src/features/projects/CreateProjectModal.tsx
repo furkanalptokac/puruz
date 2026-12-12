@@ -1,6 +1,7 @@
+import { Modal } from '../../components/Modal';
 import { FolderPlus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 
 interface CreateProjectModalProps {
@@ -15,7 +16,7 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const nameInputRef = useRef<HTMLInputElement>(null);
+
 
   useEffect(() => {
     if (!open) return;
@@ -25,34 +26,10 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
     setErrorMessage(null);
     setFieldErrors({});
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const focusTimer = window.setTimeout(() => {
-      nameInputRef.current?.focus();
-    }, 10);
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open, onClose, submitting]);
+  }, [open]);
 
   if (!open) return null;
 
-  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
-    if (event.target === event.currentTarget && !submitting) {
-      onClose();
-    }
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,12 +55,8 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onClick={handleBackdropClick}
-    >
-      <div
+    <Modal
+        onDismiss={() => { if (!submitting) onClose(); }}
         className="modal-dialog"
         role="dialog"
         aria-modal="true"
@@ -123,7 +96,7 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
               Project name <span className="required-mark">*</span>
             </span>
             <input
-              ref={nameInputRef}
+              autoFocus
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -179,7 +152,6 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modal>
   );
 }

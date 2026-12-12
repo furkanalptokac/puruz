@@ -4,6 +4,7 @@ import com.puruz.api.auth.AuthenticatedUser;
 import com.puruz.api.auth.JwtAuthenticationFilter;
 import com.puruz.api.auth.JwtService;
 import com.puruz.api.auth.SecurityConfig;
+import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.GlobalExceptionHandler;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.RateLimitExceededException;
@@ -89,6 +90,9 @@ class BugReportWebTest {
                         .content(invalidPayload))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation Error"))
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldCodes.title").value("NotBlank"))
+                .andExpect(jsonPath("$.fieldCodes.description").value("Size"))
                 .andExpect(jsonPath("$.fieldErrors.title").exists())
                 .andExpect(jsonPath("$.fieldErrors.description").exists());
     }
@@ -154,7 +158,7 @@ class BugReportWebTest {
 
     @Test
     void ingest_returns429WithRetryAfterWhenRateLimitExceeded() throws Exception {
-        doThrow(new RateLimitExceededException("Too many requests", 42))
+        doThrow(new RateLimitExceededException(ErrorCode.INGEST_LIMIT, 42))
                 .when(ingestRateLimiter).checkAllowed(any(), eq("pk_test_123"));
 
         String payload = """
@@ -170,6 +174,8 @@ class BugReportWebTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("INGEST_LIMIT"))
+                .andExpect(jsonPath("$.retryAfterSeconds").value(42))
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "42"))
                 .andExpect(jsonPath("$.title").value("Too Many Requests"));
     }

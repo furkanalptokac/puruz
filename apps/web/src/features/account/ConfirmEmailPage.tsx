@@ -1,24 +1,26 @@
+import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { ErrorAlert } from '../../components/Fields';
 import { Button } from '../../components/Button';
-import { messages } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { useState } from 'react';
 import { confirmEmailChange } from '../../api/users';
 import { PuruzLogo } from '../../components/PuruzLogo';
 
 export function ConfirmEmailPage({ token }: { token: string }) {
+  const { messages } = useI18n();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const [error, setError] = useState('');
+  const { error, setError } = useRequestError();
 
   async function confirm() {
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       await confirmEmailChange(token);
       window.history.replaceState(null, '', window.location.pathname);
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : messages.confirmationFailed);
+      setError(requestError(err, 'confirmationFailed'));
     } finally {
       setBusy(false);
     }

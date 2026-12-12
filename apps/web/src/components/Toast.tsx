@@ -1,9 +1,12 @@
+import { useI18n, type Messages, type MessageKey } from '../i18n';
 import { CheckCircle2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-const NotifyContext = createContext<((text: string) => void) | null>(null);
-const MessageContext = createContext<{ text: string } | null>(null);
+type ToastText = MessageKey | ((messages: Messages) => string);
+
+const NotifyContext = createContext<((text: ToastText) => void) | null>(null);
+const MessageContext = createContext<{ text: ToastText } | null>(null);
 
 export function useToast() {
   const notify = useContext(NotifyContext);
@@ -12,6 +15,7 @@ export function useToast() {
 }
 
 export function ToastRegion() {
+  const { messages } = useI18n();
   const message = useContext(MessageContext);
   return (
     <div
@@ -22,7 +26,7 @@ export function ToastRegion() {
       {message && (
         <div className="flex items-center gap-2.5 rounded-lg border border-(--border-hover) bg-(--surface-elevated) px-4 py-3 text-[14px] text-content shadow-(--shadow-card)">
           <CheckCircle2 className="flex-none text-(--success)" size={17} aria-hidden="true" />
-          {message.text}
+          {typeof message.text === 'function' ? message.text(messages) : messages[message.text]}
         </div>
       )}
     </div>
@@ -30,8 +34,8 @@ export function ToastRegion() {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState<{ text: string } | null>(null);
-  const notify = useCallback((text: string) => setMessage({ text }), []);
+  const [message, setMessage] = useState<{ text: ToastText } | null>(null);
+  const notify = useCallback((text: ToastText) => setMessage({ text }), []);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(null), 5000);

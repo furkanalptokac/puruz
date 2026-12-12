@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { messages } from '../i18n';
+import { useI18n } from '../i18n';
 import { ToastRegion } from './Toast';
 
 const sizes = {
@@ -9,7 +9,7 @@ const sizes = {
   default: 'max-w-[480px] rounded-2xl',
   embed: 'max-w-[520px] rounded-2xl',
   project: 'max-w-[680px] rounded-xl',
-  account: 'h-[min(606px,calc(100dvh-32px))] max-w-[850px] rounded-xl max-[541px]:h-dvh max-[541px]:max-h-dvh max-[541px]:w-full max-[541px]:rounded-none max-[541px]:border-0',
+  account: 'h-[min(552px,calc(100dvh-32px))] max-w-[760px] rounded-xl max-[541px]:h-dvh max-[541px]:max-h-dvh max-[541px]:w-full max-[541px]:rounded-none max-[541px]:border-0',
 };
 
 interface ModalProps {
@@ -25,16 +25,17 @@ interface ModalProps {
 }
 
 export function Modal({
-  title, description, icon, danger, size = 'default', busy, closeLabel = messages.closeDialog,
+  title, description, icon, danger, size = 'default', busy, closeLabel,
   onDismiss, children,
 }: ModalProps) {
+  const { messages } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const settings = size === 'account' || size === 'project';
   const layout = settings ? 'open:grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : 'overflow-y-auto';
   const header = settings
-    ? 'items-center px-6.5 py-4.5 max-[541px]:px-4 max-[541px]:py-3'
+    ? 'items-center px-5 py-3.5 max-[541px]:px-4 max-[541px]:py-3'
     : 'items-start px-5.5 pt-5 pb-4';
   const tone = danger
     ? 'border-(--danger-border) bg-(--danger-bg) text-danger'
@@ -74,8 +75,8 @@ export function Modal({
             {description && <p id={descriptionId} className="m-0 mt-1 text-[13px] leading-[1.45] text-muted">{description}</p>}
           </div>
         </div>
-        <button type="button" aria-label={closeLabel} onClick={onDismiss} disabled={busy}
-          className="grid size-7.5 shrink-0 cursor-pointer place-items-center rounded-lg bg-transparent text-muted transition-colors enabled:hover:bg-subtle enabled:hover:text-content">
+        <button type="button" aria-label={closeLabel ?? messages.closeDialog} onClick={onDismiss} disabled={busy}
+          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-transparent text-muted transition-colors enabled:hover:bg-subtle enabled:hover:text-content">
           <X size={16} />
         </button>
       </header>
@@ -85,7 +86,7 @@ export function Modal({
   );
 }
 
-export const settingsBody = 'min-w-0 overflow-auto overscroll-contain px-[clamp(24px,4vw,48px)] py-7.5 max-[541px]:px-4 max-[541px]:py-5';
+export const settingsBody = 'min-w-0 overflow-auto overscroll-contain px-[clamp(24px,4vw,32px)] py-6 max-[541px]:px-4 max-[541px]:py-5';
 
 export function ModalFooter({ children, settings, className = '' }: {
   children: ReactNode;

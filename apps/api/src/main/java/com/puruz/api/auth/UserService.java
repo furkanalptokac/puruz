@@ -3,6 +3,7 @@ package com.puruz.api.auth;
 import com.puruz.api.auth.AuthDtos.UserResponse;
 import com.puruz.api.auth.UserDtos.ChangePasswordRequest;
 import com.puruz.api.auth.UserDtos.UpdateProfileRequest;
+import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.BadRequestException;
 import com.puruz.api.common.InvalidCredentialsException;
 import com.puruz.api.common.ResourceNotFoundException;
@@ -27,7 +28,7 @@ public class UserService {
     @Transactional
     public UserResponse updateProfile(UUID userId, UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
 
         String normalizedAvatar = normalizeAndValidateAvatar(request.avatarUrl(), user.getAvatarUrl());
         user.updateProfile(request.displayName().trim(), normalizedAvatar);
@@ -38,10 +39,10 @@ public class UserService {
     @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new InvalidCredentialsException("Current password is incorrect");
+            throw new InvalidCredentialsException(ErrorCode.INCORRECT_PASSWORD);
         }
 
         user.updatePasswordHash(passwordEncoder.encode(request.newPassword()));
@@ -62,9 +63,7 @@ public class UserService {
                 || lower.startsWith("data:image/webp;base64,");
 
         if (!unchangedLegacyUrl && !safeRasterDataUrl) {
-            throw new BadRequestException(
-                    "Avatar must be a PNG, JPEG, or WebP data URL"
-            );
+            throw new BadRequestException(ErrorCode.INVALID_AVATAR);
         }
         return trimmed;
     }

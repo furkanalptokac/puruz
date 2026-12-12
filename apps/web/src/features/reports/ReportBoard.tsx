@@ -1,7 +1,8 @@
+import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { ErrorAlert, Select } from '../../components/Fields';
 import { Button, IconButton } from '../../components/Button';
 import { SeverityBadge, StatusBadge } from './ReportBadges';
-import { dateTime, messages, number, reportCount, shortDate } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { useToast } from '../../components/Toast';
 import {
   type LucideIcon,
@@ -58,12 +59,13 @@ export function ReportBoard({
   onProjectUpdated,
   onProjectDeleted,
 }: ReportBoardProps) {
+  const { dateTime, messages, number, reportCount, shortDate } = useI18n();
   const notify = useToast();
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<BugReportResponse> | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError } = useRequestError();
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [busyReportId, setBusyReportId] = useState<string | null>(null);
   const [embedModalOpen, setEmbedModalOpen] = useState(false);
@@ -103,7 +105,7 @@ export function ReportBoard({
         }
         setData(response);
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : messages.reportsFailed);
+        if (active) setError(requestError(err, 'reportsFailed'));
       } finally {
         if (active) setLoading(false);
       }
@@ -118,7 +120,7 @@ export function ReportBoard({
     setError(null);
     try {
       const updated = await updateReportStatus(project.id, reportId, nextStatus);
-      notify(messages.marked(messages[updated.status]));
+      notify((text) => text.marked(text[updated.status]));
       setData((prev) =>
         prev
           ? {
@@ -131,7 +133,7 @@ export function ReportBoard({
         refreshReports();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : messages.statusFailed);
+      setError(requestError(err, 'statusFailed'));
     } finally {
       setBusyReportId(null);
     }
@@ -144,7 +146,7 @@ export function ReportBoard({
     setError(null);
     try {
       await deleteReport(project.id, reportId);
-      notify(messages.reportDeleted);
+      notify('reportDeleted');
       setPendingDeleteReport(null);
       if (selectedReportId === reportId) {
         setSelectedReportId(null);
@@ -152,7 +154,7 @@ export function ReportBoard({
       refreshReports();
     } catch (err) {
       setPendingDeleteReport(null);
-      setError(err instanceof Error ? err.message : messages.deleteReportFailed);
+      setError(requestError(err, 'deleteReportFailed'));
     } finally {
       setBusyReportId(null);
     }
@@ -162,10 +164,18 @@ export function ReportBoard({
     data?.items.find((item) => item.id === selectedReportId) ?? data?.items[0] ?? null;
 
   return (
-    <section className="mx-auto flex max-w-[1280px] flex-col gap-4.5">
+    <section className="mx-auto flex max-w-[1280px] flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="m-0 min-w-0 wrap-anywhere text-[clamp(24px,2vw,30px)] tracking-[-.035em]">{project.name}</h1>
-
+        <div className="min-w-0 flex-1">
+          <h1 className="m-0 wrap-anywhere text-[clamp(22px,2vw,28px)] tracking-[-.035em] max-[801px]:sr-only">{project.name}</h1>
+          <div className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted max-[801px]:mt-0">
+            <Globe size={14} className="shrink-0" aria-hidden="true" />
+            <span className="sr-only">{messages.origins}</span>
+            <span className="truncate" title={project.allowedOrigins || messages.anyOrigin}>
+              {project.allowedOrigins?.trim() || messages.anyOrigin}
+            </span>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
@@ -185,20 +195,11 @@ export function ReportBoard({
         </div>
       </header>
 
-      <dl className="m-0 flex flex-wrap gap-x-8 gap-y-3 border-y border-line py-3.5 max-[481px]:gap-x-6 [&_div]:grid [&_div]:min-w-0 [&_div]:gap-1 [&_dt]:text-[12px] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:text-[13px]">
-        <div>
-          <dt>{messages.origins}</dt>
-          <dd>{project.allowedOrigins?.trim() || messages.anyOrigin}</dd>
-        </div>
-        <div>
-          <dt>{messages.created}</dt>
-          <dd><time dateTime={project.createdAt}>{shortDate.format(new Date(project.createdAt))}</time></dd>
-        </div>
-      </dl>
-
-      <div className="flex items-center justify-between">
-        <h2 className="m-0 text-[19px] tracking-[-.025em]">{messages.inbox}</h2>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <h2 className="m-0 text-[18px] tracking-[-.025em]">{messages.inbox}</h2>
+        {data && <span className="text-[12px] text-muted">{reportCount(data.totalElements)}</span>}
         <IconButton
+          className="ml-auto"
           onClick={refreshReports}
           disabled={loading}
           aria-label={messages.refresh}
@@ -207,24 +208,33 @@ export function ReportBoard({
           <RefreshCw size={15} strokeWidth={2} className={loading ? 'animate-spin [animation-duration:750ms]' : undefined} />
         </IconButton>
       </div>
-      <div className="flex flex-wrap items-center gap-1 border-b border-line max-[801px]:flex-nowrap max-[801px]:overflow-x-auto" role="tablist" aria-label={messages.filter}>
-        {FILTER_TABS.map((tab) => (
+      <div className="flex flex-wrap items-center -mt-2 gap-1 border-b border-line max-[801px]:justify-between max-[801px]:gap-0" role="tablist" aria-label={messages.filter}>
+        {FILTER_TABS.map((tab, index) => (
           <button
             key={tab}
             type="button"
             role="tab"
             aria-selected={statusFilter === tab}
-            className="shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent p-3 text-[13px] font-medium text-muted transition-colors hover:text-content focus-visible:-outline-offset-3 aria-selected:border-action aria-selected:font-semibold aria-selected:text-content max-[801px]:px-2.25"
+            tabIndex={statusFilter === tab ? 0 : -1}
+            onKeyDown={(event) => {
+              const count = FILTER_TABS.length;
+              const targets: Record<string, number> = {
+                ArrowRight: (index + 1) % count,
+                ArrowLeft: (index + count - 1) % count,
+                Home: 0, End: count - 1,
+              };
+              const next = targets[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
+              changeFilter(FILTER_TABS[next]);
+            }}
+            className="shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent p-3 text-[13px] font-medium text-muted transition-colors hover:text-content focus-visible:-outline-offset-3 aria-selected:border-link aria-selected:font-semibold aria-selected:text-link max-[801px]:px-1 max-[361px]:text-[12px]"
             onClick={() => changeFilter(tab)}
           >
             {messages[tab]}
           </button>
         ))}
-        {data && (
-          <span className="ml-auto text-[12px] font-medium text-muted max-[801px]:hidden">
-            {reportCount(data.totalElements)}
-          </span>
-        )}
       </div>
 
       {error && <ErrorAlert>{error}</ErrorAlert>}
@@ -253,7 +263,7 @@ export function ReportBoard({
       {!loading && data && data.items.length > 0 && (
         <div data-reading={selectedReportId && selectedReport?.id === selectedReportId ? '' : undefined}
           className="group grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] items-start rounded-xl border border-line bg-surface max-[801px]:block">
-          <div className="flex flex-col overflow-hidden rounded-l-xl border-e border-line max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
+          <div className="flex flex-col self-stretch overflow-hidden rounded-l-xl border-e border-line max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
             {data.items.map((report) => {
               const isSelected = selectedReport?.id === report.id;
               return (
@@ -261,14 +271,14 @@ export function ReportBoard({
                   key={report.id}
                   type="button"
                   aria-current={isSelected || undefined}
-                  className="flex w-full cursor-pointer flex-col gap-2 border-b border-line bg-surface p-4.5 text-left wrap-anywhere transition-colors hover:bg-subtle focus-visible:-outline-offset-3 aria-current:bg-subtle aria-current:shadow-[inset_2px_0_var(--link)]"
+                  className="flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-line bg-surface p-4.5 text-left wrap-anywhere transition-colors hover:bg-subtle focus-visible:-outline-offset-3 min-[801px]:aria-current:bg-(--selection) min-[801px]:aria-current:shadow-[inset_3px_0_var(--link)]"
                   onClick={() => setSelectedReportId(report.id)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-[14px] font-semibold text-content">{report.title}</span>
                     <SeverityBadge severity={report.severity} />
                   </div>
-                  <div className="flex items-center justify-between text-[12px] text-muted">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-muted">
                     <StatusBadge status={report.status} />
                     <time dateTime={report.createdAt}>{shortDate.format(new Date(report.createdAt))}</time>
                   </div>

@@ -1,8 +1,8 @@
 package com.puruz.api.common;
 
-public class ForbiddenException extends RuntimeException {
+public class ForbiddenException extends ApiException {
 
-    public ForbiddenException(String message) {
-        super(message);
+    public ForbiddenException(ErrorCode code) {
+        super(code);
     }
 }

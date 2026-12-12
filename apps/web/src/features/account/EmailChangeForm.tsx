@@ -1,7 +1,8 @@
+import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { ModalFooter } from '../../components/Modal';
 import { ErrorAlert, Hint, Input } from '../../components/Fields';
 import { Button } from '../../components/Button';
-import { messages, number } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { requestEmailChange } from '../../api/users';
@@ -13,6 +14,7 @@ function secondsLeft(deadline: number) {
 }
 
 export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string; userId: string }) {
+  const { messages, number } = useI18n();
   const storageKey = `puruz:email-resend:${userId}`;
   const [deadline, setDeadline] = useState(() => Number(sessionStorage.getItem(storageKey)) || 0);
   const [remaining, setRemaining] = useState(() => secondsLeft(deadline));
@@ -36,14 +38,14 @@ export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { error, setError } = useRequestError();
   const changed = email.trim().toLowerCase() !== currentEmail.toLowerCase();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || remaining > 0) return;
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       await requestEmailChange(email.trim(), password);
       setPassword('');
@@ -53,7 +55,7 @@ export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string
       sessionStorage.setItem(storageKey, String(next));
       setStep('sent');
     } catch (err) {
-      setError(err instanceof Error ? err.message : messages.sendFailed);
+      setError(requestError(err, 'sendFailed'));
     } finally {
       setBusy(false);
     }
@@ -99,7 +101,7 @@ export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string
           <ModalFooter settings className={step === 'sent' ? '[&>button]:w-40 [&>button]:px-2.5 [&>button]:tabular-nums max-[541px]:[&>button]:w-full' : ''}>
             <Button variant="secondary" disabled={busy} onClick={() => {
               setPassword('');
-              setError('');
+              setError(null);
               if (step === 'sent') {
                 setStep('edit');
               } else {

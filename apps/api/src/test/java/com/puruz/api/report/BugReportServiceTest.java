@@ -1,6 +1,7 @@
 package com.puruz.api.report;
 
 import com.puruz.api.auth.User;
+import com.puruz.api.auth.UserRepository;
 import com.puruz.api.common.ForbiddenException;
 import com.puruz.api.common.InvalidCredentialsException;
 import com.puruz.api.common.PageResponse;
@@ -42,13 +43,14 @@ class BugReportServiceTest {
     private ProjectRepository projectRepository;
 
     @Mock
-    private ProjectService projectService;
+    private UserRepository userRepository;
 
     private BugReportService bugReportService;
 
     @BeforeEach
     void setUp() {
-        bugReportService = new BugReportService(bugReportRepository, projectRepository, projectService);
+        ProjectService projectService = new ProjectService(projectRepository, userRepository);
+        bugReportService = new BugReportService(bugReportRepository, projectService);
     }
 
     @Test
@@ -115,7 +117,7 @@ class BugReportServiceTest {
         Project project = sampleProject(null);
         ReflectionTestUtils.setField(project, "id", projectId);
 
-        when(projectService.getOwnedProjectOrThrow(ownerId, projectId)).thenReturn(project);
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(project));
         when(bugReportRepository.findAllByProjectIdOrderByCreatedAtDesc(eq(projectId), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
@@ -148,7 +150,7 @@ class BugReportServiceTest {
         );
         ReflectionTestUtils.setField(report, "id", reportId);
 
-        when(projectService.getOwnedProjectOrThrow(ownerId, projectId)).thenReturn(project);
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(project));
         when(bugReportRepository.findByIdAndProjectId(reportId, projectId)).thenReturn(Optional.of(report));
         when(bugReportRepository.save(any(BugReport.class))).thenAnswer(inv -> inv.getArgument(0));
 

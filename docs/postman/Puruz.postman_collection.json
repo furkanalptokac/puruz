@@ -226,9 +226,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"My Updated Site\",\n  \"allowedOrigins\": \"https://example.com\"\n}"
+              "raw": "{\n  \"name\": \"My Updated Site\",\n  \"allowedOrigins\": \"https://example.com\",\n  \"widgetLanguage\": \"auto\"\n}"
             },
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Get Public Widget Settings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Puruz-Key", "value": "{{publicKey}}" }],
+            "url": "{{baseUrl}}/api/v1/widget-settings"
           }
         },
         {

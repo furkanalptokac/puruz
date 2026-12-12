@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/email-changes/confirm").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/widget-settings").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/ingest").permitAll()
                         .anyRequest().authenticated()
                 )
@@ -76,15 +77,20 @@ public class SecurityConfig {
         dashboardConfig.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Puruz-Key"));
         dashboardConfig.setAllowCredentials(true);
 
-        // Public widget ingest endpoint can be called from any host website using a project public key
+        // Widget requests use only the public key. The service checks project-specific origins.
         CorsConfiguration ingestConfig = new CorsConfiguration();
         ingestConfig.setAllowedOriginPatterns(List.of("*"));
         ingestConfig.setAllowedMethods(List.of("POST", "OPTIONS"));
         ingestConfig.setAllowedHeaders(List.of("Content-Type", "X-Puruz-Key"));
         ingestConfig.setAllowCredentials(false);
 
+        CorsConfiguration settingsConfig = new CorsConfiguration(ingestConfig);
+        settingsConfig.setAllowedMethods(List.of("GET", "OPTIONS"));
+        settingsConfig.setAllowedHeaders(List.of("X-Puruz-Key"));
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/v1/ingest", ingestConfig);
+        source.registerCorsConfiguration("/api/v1/widget-settings", settingsConfig);
         source.registerCorsConfiguration("/**", dashboardConfig);
         return source;
     }

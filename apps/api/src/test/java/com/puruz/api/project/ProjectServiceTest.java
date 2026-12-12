@@ -51,11 +51,29 @@ class ProjectServiceTest {
         ProjectResponse updated = projectService.updateProject(
                 ownerId,
                 projectId,
-                new UpdateProjectRequest("  New App  ", "https://app.example.com")
+                new UpdateProjectRequest("  New App  ", "https://app.example.com", null)
         );
 
         assertEquals("New App", updated.name());
         assertEquals("https://app.example.com", updated.allowedOrigins());
+    }
+
+    @Test
+    void ownerCanSetWidgetLanguageAndLegacyUpdatesPreserveIt() {
+        UUID ownerId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        Project project = new Project(new User("owner@example.com", "hash", "Owner"), "App", "pk_app", null);
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(project));
+        when(projectRepository.findByPublicKey("pk_app")).thenReturn(Optional.of(project));
+        when(projectRepository.save(project)).thenReturn(project);
+
+        assertEquals("auto", projectService.getWidgetSettings("pk_app", null).language());
+        ProjectResponse updated = projectService.updateProject(
+                ownerId, projectId, new UpdateProjectRequest("App", null, "tr"));
+        assertEquals("tr", updated.widgetLanguage());
+
+        projectService.updateProject(ownerId, projectId, new UpdateProjectRequest("Renamed", null, null));
+        assertEquals("tr", projectService.getWidgetSettings("pk_app", null).language());
     }
 
     @Test

@@ -1,6 +1,6 @@
 import { Select } from '../../components/Fields';
 import { Button } from '../../components/Button';
-import { messages, number } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { FolderKanban, Plus } from 'lucide-react';
 import type { ProjectResponse } from '../../types/api';
 
@@ -27,18 +27,25 @@ export function ProjectSidebar({
   onOpenCreate,
   onRetry,
 }: ProjectSidebarProps) {
+  const { messages, number } = useI18n();
   return (
-    <aside className="flex flex-col gap-3.5 border-r border-line bg-navigation px-4 py-6 max-[801px]:border-r-0 max-[801px]:border-b max-[801px]:px-4.5 max-[801px]:py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-1.75 text-muted">
+    <aside className="flex flex-col gap-3.5 border-r border-line bg-navigation px-4 py-6 max-[801px]:border-r-0 max-[801px]:border-b max-[801px]:px-4 max-[801px]:py-3">
+      <div className="group flex items-center justify-between gap-3 px-1 max-[801px]:px-0">
+        <div className="flex items-center gap-1.75 text-muted max-[801px]:group-has-[select]:hidden">
           <FolderKanban size={14} strokeWidth={2} aria-hidden="true" />
           <h2 className="m-0 text-[12px] tracking-[.06em] uppercase">{messages.projects}</h2>
           {projects.length > 0 && <span className="rounded-full border border-line bg-subtle px-1.5 py-px text-[11px] font-bold text-muted">{number.format(projects.length)}</span>}
         </div>
+        {projects.length > 0 && (
+          <Select className="min-[801px]:hidden flex-1" aria-label={messages.selectProject}
+            value={selectedProjectId ?? ''} onChange={(event) => onSelect(event.target.value)}>
+            {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </Select>
+        )}
         <Button
           variant="accent" small
           onClick={onOpenCreate}
-          title={messages.newProject}
+          aria-label={messages.newProject} title={messages.newProject}
         >
           <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
           <span>{messages.newItem}</span>
@@ -64,12 +71,6 @@ export function ProjectSidebar({
         </div>
       )}
 
-      {projects.length > 0 && (
-        <Select className="min-[801px]:hidden" aria-label={messages.selectProject}
-          value={selectedProjectId ?? ''} onChange={(event) => onSelect(event.target.value)}>
-          {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-        </Select>
-      )}
       <ul className="m-0 flex list-none flex-col gap-1 p-0 max-[801px]:hidden">
         {projects.map((project) => {
           const isActive = project.id === selectedProjectId;

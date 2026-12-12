@@ -1,10 +1,10 @@
+import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { ErrorAlert, Input } from '../../components/Fields';
 import { Button } from '../../components/Button';
-import { messages } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { useToast } from '../../components/Toast';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError } from '../../api/client';
 import { PuruzLogo } from '../../components/PuruzLogo';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { useAuth } from './AuthContext';
@@ -12,6 +12,7 @@ import { useAuth } from './AuthContext';
 type AuthMode = 'login' | 'register';
 
 export function AuthPage() {
+  const { messages } = useI18n();
   const notify = useToast();
   const { login, register } = useAuth();
   const [mode, setMode] = useState<AuthMode>('login');
@@ -19,32 +20,23 @@ export function AuthPage() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { error: errorMessage, setError: setErrorMessage, fieldErrors } = useRequestError(true);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setErrorMessage(null);
-    setFieldErrors({});
 
     try {
       if (mode === 'login') {
         await login({ email, password });
-        notify(messages.signedIn);
+        notify('signedIn');
       } else {
         await register({ email, password, displayName });
-        notify(messages.accountCreated);
+        notify('accountCreated');
       }
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-        setFieldErrors(err.fieldErrors);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(messages.retryError);
-      }
+      setErrorMessage(requestError(err, 'retryError'));
     } finally {
       setSubmitting(false);
     }
@@ -53,7 +45,6 @@ export function AuthPage() {
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
     setErrorMessage(null);
-    setFieldErrors({});
   }
 
   return (

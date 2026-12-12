@@ -1,11 +1,11 @@
 package com.puruz.api.common;
 
-public class RateLimitExceededException extends RuntimeException {
+public class RateLimitExceededException extends ApiException {
 
     private final long retryAfterSeconds;
 
-    public RateLimitExceededException(String message, long retryAfterSeconds) {
-        super(message);
+    public RateLimitExceededException(ErrorCode code, long retryAfterSeconds) {
+        super(code);
         this.retryAfterSeconds = Math.max(1L, retryAfterSeconds);
     }
 

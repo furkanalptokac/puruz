@@ -1,7 +1,7 @@
 package com.puruz.api.common;
 
-public class BadRequestException extends RuntimeException {
-    public BadRequestException(String message) {
-        super(message);
+public class BadRequestException extends ApiException {
+    public BadRequestException(ErrorCode code) {
+        super(code);
     }
 }

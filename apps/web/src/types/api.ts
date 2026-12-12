@@ -37,11 +37,14 @@ export interface LoginRequest {
   password: string;
 }
 
+export type WidgetLanguage = 'auto' | 'en' | 'tr';
+
 export interface ProjectResponse {
   id: string;
   name: string;
   publicKey: string;
   allowedOrigins: string | null;
+  widgetLanguage?: WidgetLanguage;
   createdAt: string;
 }
 
@@ -51,6 +54,7 @@ export interface CreateProjectRequest {
 }
 
 export interface UpdateProjectRequest {
+  widgetLanguage?: WidgetLanguage;
   name: string;
   allowedOrigins?: string;
 }
@@ -78,6 +82,8 @@ export interface PageResponse<T> {
 }
 
 export interface ProblemDetail {
+  code?: string;
+  fieldCodes?: Record<string, string>;
   title?: string;
   status?: number;
   detail?: string;

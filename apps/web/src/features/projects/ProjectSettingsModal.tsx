@@ -1,12 +1,12 @@
+import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { Modal, settingsBody } from '../../components/Modal';
-import { ErrorAlert, Hint, Input } from '../../components/Fields';
+import { ErrorAlert, Hint, Input, LanguageSelect } from '../../components/Fields';
 import { Button, IconButton } from '../../components/Button';
-import { messages } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { useToast } from '../../components/Toast';
-import { Check, Copy, KeyRound, RefreshCw, Settings, Trash2 } from 'lucide-react';
+import { Check, Copy, KeyRound, MessageSquare, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError } from '../../api/client';
 import { deleteProject, rotateProjectKey, updateProject } from '../../api/projects';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import type { ProjectResponse } from '../../types/api';
@@ -26,14 +26,17 @@ export function ProjectSettingsModal({
   onProjectUpdated,
   onProjectDeleted,
 }: ProjectSettingsModalProps) {
+  const { messages, shortDate } = useI18n();
   const notify = useToast();
   const [name, setName] = useState(project.name);
   const [allowedOrigins, setAllowedOrigins] = useState(project.allowedOrigins ?? '');
+  const [widgetLanguage, setWidgetLanguage] = useState(project.widgetLanguage);
   const [saving, setSaving] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError } = useRequestError();
+  const [errorSection, setErrorSection] = useState<'settings' | 'key' | 'delete'>('settings');
   const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
@@ -41,17 +44,21 @@ export function ProjectSettingsModal({
     if (!open) return;
 
     setName(project.name);
+    setWidgetLanguage(project.widgetLanguage);
     setAllowedOrigins(project.allowedOrigins ?? '');
     setError(null);
     setCopied(false);
     setConfirmRotateOpen(false);
     setConfirmDeleteOpen(false);
 
-  }, [open, project.id, project.name, project.allowedOrigins]);
+  }, [open, project.id, project.name, project.allowedOrigins, project.widgetLanguage]);
 
   if (!open) return null;
 
   const busy = saving || rotating || deleting;
+  const changed = name.trim() !== project.name ||
+    allowedOrigins.trim() !== (project.allowedOrigins ?? '') ||
+    widgetLanguage !== project.widgetLanguage;
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,18 +69,13 @@ export function ProjectSettingsModal({
       const updated = await updateProject(project.id, {
         name: name.trim(),
         allowedOrigins: allowedOrigins.trim() || undefined,
+        widgetLanguage: widgetLanguage !== project.widgetLanguage ? widgetLanguage : undefined,
       });
       onProjectUpdated(updated);
-      notify(messages.projectSaved);
+      notify('projectSaved');
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstField = Object.values(err.fieldErrors)[0];
-        setError(firstField ?? err.message);
-      } else if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError(messages.projectFailed);
-      }
+      setErrorSection('settings');
+      setError(requestError(err, 'projectFailed'));
     } finally {
       setSaving(false);
     }
@@ -86,10 +88,11 @@ export function ProjectSettingsModal({
       const updated = await rotateProjectKey(project.id);
       onProjectUpdated(updated);
       setConfirmRotateOpen(false);
-      notify(messages.rotated);
+      notify('rotated');
     } catch (err) {
       setConfirmRotateOpen(false);
-      setError(err instanceof Error ? err.message : messages.rotationFailed);
+      setErrorSection('key');
+      setError(requestError(err, 'rotationFailed'));
     } finally {
       setRotating(false);
     }
@@ -100,13 +103,14 @@ export function ProjectSettingsModal({
     setError(null);
     try {
       await deleteProject(project.id);
-      notify(messages.projectDeleted);
+      notify('projectDeleted');
       setConfirmDeleteOpen(false);
       onProjectDeleted(project.id);
       onClose();
     } catch (err) {
       setConfirmDeleteOpen(false);
-      setError(err instanceof Error ? err.message : messages.deleteProjectFailed);
+      setErrorSection('delete');
+      setError(requestError(err, 'deleteProjectFailed'));
     } finally {
       setDeleting(false);
     }
@@ -115,7 +119,7 @@ export function ProjectSettingsModal({
   async function handleCopyKey() {
     try {
       await navigator.clipboard.writeText(project.publicKey);
-      notify(messages.keyCopied);
+      notify('keyCopied');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -128,7 +132,7 @@ export function ProjectSettingsModal({
       <Modal
         size="project"
         title={messages.projectSettings}
-        description={project.name}
+        description={`${project.name} · ${messages.created} · ${shortDate.format(new Date(project.createdAt))}`}
         icon={<Settings size={18} />}
         busy={busy}
         closeLabel={messages.closeProjectSettings}
@@ -140,6 +144,7 @@ export function ProjectSettingsModal({
               label={messages.projectName}
               settings
               type="text"
+              disabled={busy}
               value={name}
               onChange={(e) => setName(e.target.value)}
               minLength={2}
@@ -152,17 +157,38 @@ export function ProjectSettingsModal({
               hint={messages.restrictOrigins}
               settings
               type="text"
+              disabled={busy}
               value={allowedOrigins}
               onChange={(e) => setAllowedOrigins(e.target.value)}
               placeholder="https://app.example.com, https://example.com"
               maxLength={1000}
             />
 
+            <section aria-labelledby="widget-heading" className="grid gap-3.5 border-t border-line pt-5">
+              <h3 id="widget-heading" className="m-0 flex items-center gap-2 text-[14px] font-semibold">
+                <MessageSquare size={15} aria-hidden="true" />
+                {messages.widget}
+              </h3>
+              {widgetLanguage === undefined ? (
+                <Hint>{messages.widgetUpgrade}</Hint>
+              ) : (
+                <LanguageSelect
+                  name="widgetLanguage"
+                  label={messages.widgetLanguage}
+                  hint={widgetLanguage === 'auto' ? messages.widgetLanguageHint : messages.fixedLanguageHint}
+                  autoLabel={messages.visitorLanguage}
+                  value={widgetLanguage}
+                  onChange={setWidgetLanguage}
+                  disabled={busy}
+                />
+              )}
+            </section>
+
+            {error && errorSection === 'settings' && <ErrorAlert>{error}</ErrorAlert>}
             <div className="flex justify-end">
               <Button
                 type="submit"
-                small
-                disabled={busy || name.trim().length < 2}
+                disabled={busy || !changed || name.trim().length < 2}
               >
                 {saving ? messages.saving : messages.saveSettings}
               </Button>
@@ -174,6 +200,7 @@ export function ProjectSettingsModal({
               <KeyRound size={15} strokeWidth={2} aria-hidden="true" />
               <span>{messages.publicKey}</span>
             </div>
+            {error && errorSection === 'key' && <ErrorAlert>{error}</ErrorAlert>}
             <div className="flex items-center justify-between gap-2.5 rounded-[9px] border border-line bg-subtle py-2 pr-2.5 pl-3">
               <code className="overflow-x-auto font-mono text-[12px] text-content">{project.publicKey}</code>
               <IconButton
@@ -198,6 +225,7 @@ export function ProjectSettingsModal({
             </div>
           </div>
 
+          {error && errorSection === 'delete' && <ErrorAlert>{error}</ErrorAlert>}
           <div className="rounded-xl border border-(--danger-border) p-4.5">
             <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-center justify-between gap-3.5 max-[481px]:grid-cols-1 max-[481px]:justify-items-start">
               <div>
@@ -216,8 +244,6 @@ export function ProjectSettingsModal({
               </Button>
             </div>
           </div>
-
-          {error && <ErrorAlert>{error}</ErrorAlert>}
         </div>
       </Modal>
 

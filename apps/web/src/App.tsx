@@ -1,5 +1,6 @@
+import { requestError, useRequestError } from './i18n/useRequestError';
 import { Button, IconButton } from './components/Button';
-import { messages } from './i18n';
+import { useI18n } from './i18n';
 import { ConfirmEmailPage } from './features/account/ConfirmEmailPage';
 import { ToastProvider, useToast } from './components/Toast';
 import { LogOut, Plus } from 'lucide-react';
@@ -19,12 +20,13 @@ import { ThemeToggle } from './features/theme/ThemeToggle';
 import type { ProjectResponse } from './types/api';
 
 function DashboardShell() {
+  const { messages } = useI18n();
   const notify = useToast();
   const { user, updateUser, logout } = useAuth();
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [loadingProjects, setLoadingProjects] = useState(true);
-  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const { error: projectsError, setError: setProjectsError } = useRequestError();
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -40,7 +42,7 @@ function DashboardShell() {
         return items[0]?.id ?? null;
       });
     } catch (err) {
-      setProjectsError(err instanceof Error ? err.message : messages.projectsFailed);
+      setProjectsError(requestError(err, 'projectsFailed'));
     } finally {
       setLoadingProjects(false);
     }
@@ -57,7 +59,7 @@ function DashboardShell() {
     });
     setProjects((prev) => [created, ...prev]);
     setSelectedProjectId(created.id);
-    notify(messages.projectCreated);
+    notify('projectCreated');
   }
 
   function handleProjectUpdated(updated: ProjectResponse) {
@@ -88,6 +90,7 @@ function DashboardShell() {
               type="button"
               className="inline-flex cursor-pointer items-center gap-2.25 rounded-full border border-line bg-subtle py-1 pr-3 pl-1.25 text-[13px] font-semibold text-content transition-colors hover:border-(--accent-border) hover:bg-(--accent-soft) max-[801px]:px-1"
               onClick={() => setAccountModalOpen(true)}
+              aria-haspopup="dialog"
               aria-label={messages.accountSettings}
               title={messages.accountSettings}
             >
@@ -118,7 +121,7 @@ function DashboardShell() {
           onRetry={() => void loadProjects()}
         />
 
-        <main className="min-w-0 p-[clamp(22px,4vw,60px)] max-[1051px]:p-6 max-[801px]:px-4">
+        <main className="min-w-0 px-[clamp(24px,3vw,48px)] py-7 max-[801px]:p-4">
           {selectedProject ? (
             <ReportBoard
               key={selectedProject.id}
@@ -170,7 +173,7 @@ function DashboardShell() {
         onConfirm={() => {
           setLogoutConfirmOpen(false);
           logout();
-          notify(messages.signedOut);
+          notify('signedOut');
         }}
         onCancel={() => setLogoutConfirmOpen(false)}
       />
@@ -179,6 +182,7 @@ function DashboardShell() {
 }
 
 function AppContent() {
+  const { messages } = useI18n();
   const { user, loading } = useAuth();
 
   const [confirmation] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('confirm-email'));
@@ -196,6 +200,12 @@ function AppContent() {
 }
 
 export function App() {
+  const { locale, messages } = useI18n();
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = messages.dashboardTitle;
+  }, [locale, messages]);
+
   return (
     <ThemeProvider>
       <AuthProvider>

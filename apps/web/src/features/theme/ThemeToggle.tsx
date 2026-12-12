@@ -1,9 +1,10 @@
 import { IconButton } from '../../components/Button';
-import { messages } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 
 export function ThemeToggle() {
+  const { messages } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 

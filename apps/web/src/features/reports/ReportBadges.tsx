@@ -1,4 +1,4 @@
-import { messages } from '../../i18n';
+import { useI18n } from '../../i18n';
 import type { ReportSeverity, ReportStatus } from '../../types/api';
 
 const severityStyles: Record<ReportSeverity, string> = {
@@ -16,6 +16,7 @@ const statusStyles: Record<ReportStatus, string> = {
 };
 
 export function SeverityBadge({ severity, showPriority }: { severity: ReportSeverity; showPriority?: boolean }) {
+  const { messages } = useI18n();
   return (
     <span className={`shrink-0 text-[12px] ${severityStyles[severity]}`}>
       {messages[severity]}{showPriority && ` ${messages.priority}`}
@@ -24,6 +25,7 @@ export function SeverityBadge({ severity, showPriority }: { severity: ReportSeve
 }
 
 export function StatusBadge({ status }: { status: ReportStatus }) {
+  const { messages } = useI18n();
   return (
     <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted">
       <span aria-hidden="true" className={`size-2 rounded-full border-[1.5px] ${statusStyles[status]}`} />

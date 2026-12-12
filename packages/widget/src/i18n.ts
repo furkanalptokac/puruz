@@ -1,0 +1,76 @@
+const en = {
+  launcher: 'Report a bug',
+  close: 'Close',
+  title: 'Title',
+  titleHint: 'Short summary of the issue',
+  description: 'What happened?',
+  descriptionHint: 'Steps to reproduce or what looked wrong…',
+  severity: 'Severity',
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+  CRITICAL: 'Critical',
+  email: 'Your email (optional)',
+  emailHint: 'you@example.com',
+  send: 'Send report',
+  sending: 'Sending…',
+  poweredBy: 'Powered by Pürüz',
+  invalidTitle: 'Enter a title between 3 and 200 characters.',
+  invalidDescription: 'Describe the issue in 5 to 5,000 characters.',
+  invalidEmail: 'Enter a valid email address or leave it blank.',
+  unavailable: 'Reporting is unavailable on this site.',
+  rateLimited: 'Too many reports. Please wait a moment and try again.',
+  failed: 'Could not send the report. Please try again.',
+  network: 'Could not connect. Check your connection and try again.',
+  received: (id: string) => `Report received (${id}).`,
+};
+
+const tr: typeof en = {
+  launcher: 'Hata bildir',
+  close: 'Kapat',
+  title: 'Başlık',
+  titleHint: 'Sorunu kısaca özetleyin',
+  description: 'Ne oldu?',
+  descriptionHint: 'Hatayı hangi adımlardan sonra gördünüz?',
+  severity: 'Önem derecesi',
+  LOW: 'Düşük',
+  MEDIUM: 'Orta',
+  HIGH: 'Yüksek',
+  CRITICAL: 'Kritik',
+  email: 'E-posta adresiniz (isteğe bağlı)',
+  emailHint: 'siz@example.com',
+  send: 'Bildirim gönder',
+  sending: 'Gönderiliyor…',
+  poweredBy: 'Pürüz ile çalışır',
+  invalidTitle: '3 ile 200 karakter arasında bir başlık girin.',
+  invalidDescription: 'Sorunu 5 ile 5.000 karakter arasında açıklayın.',
+  invalidEmail: 'Geçerli bir e-posta adresi girin veya alanı boş bırakın.',
+  unavailable: 'Bu sitede şu anda bildirim gönderilemiyor.',
+  rateLimited: 'Çok fazla bildirim gönderildi. Biraz bekleyip tekrar deneyin.',
+  failed: 'Bildirim gönderilemedi. Lütfen tekrar deneyin.',
+  network: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+  received: (id: string) => `Bildiriminiz alındı (${id}).`,
+};
+
+export const messages = { en, tr };
+
+export function resolveLanguage(language: unknown, visitorLanguage: string) {
+  return language === 'tr' || (language === 'auto' && /^tr(?:-|$)/i.test(visitorLanguage)) ? 'tr' : 'en';
+}
+
+export async function reportError(response: Response, text: typeof en): Promise<string> {
+  if (response.status === 429) return text.rateLimited;
+  if (response.status === 401 || response.status === 403) return text.unavailable;
+  if (response.status === 400) {
+    try {
+      const problem = await response.json();
+      const fields = problem?.fieldCodes ?? problem?.fieldErrors;
+      if (fields?.title) return text.invalidTitle;
+      if (fields?.description) return text.invalidDescription;
+      if (fields?.reporterEmail) return text.invalidEmail;
+    } catch {
+      // Older servers and proxies can return a non-JSON response.
+    }
+  }
+  return text.failed;
+}

@@ -37,6 +37,9 @@ public class Project {
     @Column(name = "allowed_origins", columnDefinition = "TEXT")
     private String allowedOrigins;
 
+    @Column(name = "widget_language", nullable = false, length = 4)
+    private String widgetLanguage = "auto";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -71,12 +74,16 @@ public class Project {
     public String getName() { return name; }
     public String getPublicKey() { return publicKey; }
     public String getAllowedOrigins() { return allowedOrigins; }
+    public String getWidgetLanguage() { return widgetLanguage; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
-    public void updateDetails(String name, String allowedOrigins) {
+    public void updateDetails(String name, String allowedOrigins, String widgetLanguage) {
         this.name = name;
         this.allowedOrigins = allowedOrigins;
+        if (widgetLanguage != null) {
+            this.widgetLanguage = widgetLanguage;
+        }
     }
 
     public void rotatePublicKey(String newPublicKey) {

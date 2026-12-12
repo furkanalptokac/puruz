@@ -1,5 +1,6 @@
 package com.puruz.api.report;
 
+import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.RateLimitExceededException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,10 +66,7 @@ public class IngestRateLimiter {
                 long retryAfter = oldest != null
                         ? Math.max(1L, Duration.between(now, oldest.plusSeconds(windowSeconds)).toSeconds() + 1)
                         : windowSeconds;
-                throw new RateLimitExceededException(
-                        "Too many bug reports submitted. Please try again in a moment.",
-                        retryAfter
-                );
+                throw new RateLimitExceededException(ErrorCode.INGEST_LIMIT, retryAfter);
             }
 
             timestamps.addLast(now);

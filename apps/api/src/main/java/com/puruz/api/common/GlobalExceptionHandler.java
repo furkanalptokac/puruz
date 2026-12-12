@@ -19,51 +19,42 @@ import java.util.Map;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        problem.setTitle("Resource Not Found");
+    private ProblemDetail problem(HttpStatus status, String title, ApiException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+        problem.setTitle(title);
+        problem.setProperty("code", ex.getCode().name());
         problem.setProperty("timestamp", Instant.now());
         return problem;
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Resource Not Found", ex);
     }
 
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-        problem.setTitle("Conflict");
-        problem.setProperty("timestamp", Instant.now());
-        return problem;
+        return problem(HttpStatus.CONFLICT, "Conflict", ex);
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
-        problem.setTitle("Unauthorized");
-        problem.setProperty("timestamp", Instant.now());
-        return problem;
+        return problem(HttpStatus.UNAUTHORIZED, "Unauthorized", ex);
     }
 
     @ExceptionHandler(ForbiddenException.class)
     public ProblemDetail handleForbidden(ForbiddenException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
-        problem.setTitle("Forbidden");
-        problem.setProperty("timestamp", Instant.now());
-        return problem;
+        return problem(HttpStatus.FORBIDDEN, "Forbidden", ex);
     }
 
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-        problem.setTitle("Bad Request");
-        problem.setProperty("timestamp", Instant.now());
-        return problem;
+        return problem(HttpStatus.BAD_REQUEST, "Bad Request", ex);
     }
 
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
-        problem.setTitle("Too Many Requests");
-        problem.setProperty("timestamp", Instant.now());
+        ProblemDetail problem = problem(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex);
         problem.setProperty("retryAfterSeconds", ex.getRetryAfterSeconds());
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
@@ -73,8 +64,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = new LinkedHashMap<>();
+        Map<String, String> fieldCodes = new LinkedHashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            fieldErrors.put(error.getField(), error.getDefaultMessage());
+            String field = error.getField();
+            // A blank field can also fail its length constraint. Prefer the required message.
+            if (!fieldCodes.containsKey(field) || "NotBlank".equals(error.getCode())) {
+                fieldErrors.put(field, error.getDefaultMessage());
+                fieldCodes.put(field, error.getCode());
+            }
         }
 
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
@@ -83,7 +80,9 @@ public class GlobalExceptionHandler {
         );
         problem.setTitle("Validation Error");
         problem.setProperty("timestamp", Instant.now());
+        problem.setProperty("code", "VALIDATION_FAILED");
         problem.setProperty("fieldErrors", fieldErrors);
+        problem.setProperty("fieldCodes", fieldCodes);
         return problem;
     }
 }

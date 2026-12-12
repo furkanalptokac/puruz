@@ -32,16 +32,16 @@ public class EmailChangeService {
 
     @Transactional
     public void request(UUID userId, String address, String password) {
-        User user = users.findLockedById(userId).orElseThrow(() -> new ResourceNotFoundException("Account not found"));
+        User user = users.findLockedById(userId).orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ACCOUNT_NOT_FOUND));
         if (!passwords.matches(password, user.getPasswordHash())) {
-            throw new InvalidCredentialsException("Current password is incorrect");
+            throw new InvalidCredentialsException(ErrorCode.INCORRECT_PASSWORD);
         }
         String email = address.trim().toLowerCase(Locale.ROOT);
         if (users.existsByEmailIgnoreCase(email)) throw unavailable();
         Instant now = Instant.now();
         if (user.getEmailTokenExpiresAt() != null &&
                 user.getEmailTokenExpiresAt().minus(LIFETIME).plusSeconds(60).isAfter(now)) {
-            throw new RateLimitExceededException("Please wait a minute before requesting another email", 60);
+            throw new RateLimitExceededException(ErrorCode.EMAIL_COOLDOWN, 60);
         }
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
@@ -65,11 +65,11 @@ public class EmailChangeService {
     }
 
     private static BadRequestException invalidLink() {
-        return new BadRequestException("This verification link has expired or was already used");
+        return new BadRequestException(ErrorCode.VERIFICATION_EXPIRED);
     }
 
     private static ConflictException unavailable() {
-        return new ConflictException("This address cannot be used for this change");
+        return new ConflictException(ErrorCode.EMAIL_UNAVAILABLE);
     }
 
     private static String hash(String token) {

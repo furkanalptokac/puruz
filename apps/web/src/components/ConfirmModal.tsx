@@ -1,6 +1,6 @@
 import { Modal } from './Modal';
 import { Button } from './Button';
-import { messages } from '../i18n';
+import { useI18n } from '../i18n';
 import { AlertTriangle } from 'lucide-react';
 
 interface ConfirmModalProps {
@@ -19,13 +19,14 @@ export function ConfirmModal({
   open,
   title,
   description,
-  confirmLabel = messages.confirm,
-  cancelLabel = messages.cancel,
+  confirmLabel,
+  cancelLabel,
   tone = 'danger',
   busy = false,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const { messages } = useI18n();
 
   if (!open) return null;
 
@@ -41,14 +42,14 @@ export function ConfirmModal({
     >
       <div className="flex flex-wrap items-center justify-end gap-2.5 px-5.5 pt-5 pb-5.5">
         <Button variant="secondary" onClick={onCancel} disabled={busy}>
-          {cancelLabel}
+          {cancelLabel ?? messages.cancel}
         </Button>
         <Button
           variant={tone === 'danger' ? 'destructive' : 'primary'}
           onClick={() => void onConfirm()}
           disabled={busy}
         >
-          {busy ? messages.working : confirmLabel}
+          {busy ? messages.working : confirmLabel ?? messages.confirm}
         </Button>
       </div>
     </Modal>

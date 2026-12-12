@@ -1,0 +1,30 @@
+package com.puruz.api.common;
+
+/** Names are stable API identifiers. The English details remain available to existing clients. */
+public enum ErrorCode {
+    EMAIL_IN_USE("An account with this email already exists"),
+    INVALID_CREDENTIALS("Invalid email or password"),
+    INCORRECT_PASSWORD("Current password is incorrect"),
+    ACCOUNT_NOT_FOUND("Account not found"),
+    USER_NOT_FOUND("User not found"),
+    PROJECT_NOT_FOUND("Project not found"),
+    REPORT_NOT_FOUND("Bug report not found"),
+    INVALID_AVATAR("Avatar must be a PNG, JPEG, or WebP data URL"),
+    VERIFICATION_EXPIRED("This verification link has expired or was already used"),
+    EMAIL_UNAVAILABLE("This address cannot be used for this change"),
+    EMAIL_COOLDOWN("Please wait a minute before requesting another email"),
+    MISSING_PROJECT_KEY("Missing X-Puruz-Key header"),
+    INVALID_PROJECT_KEY("Invalid project public key"),
+    ORIGIN_FORBIDDEN("Origin is not allowed for this project"),
+    INGEST_LIMIT("Too many bug reports submitted. Please try again in a moment.");
+
+    private final String detail;
+
+    ErrorCode(String detail) {
+        this.detail = detail;
+    }
+
+    public String detail() {
+        return detail;
+    }
+}

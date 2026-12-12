@@ -1,6 +1,7 @@
 package com.puruz.api.project;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -25,14 +26,20 @@ public final class ProjectDtos {
             String name,
 
             @Size(max = 1000, message = "Allowed origins must be at most 1000 characters")
-            String allowedOrigins
+            String allowedOrigins,
+
+            @Pattern(regexp = "auto|en|tr", message = "Widget language must be auto, en or tr")
+            String widgetLanguage
     ) {}
+
+    public record WidgetSettingsResponse(String language) {}
 
     public record ProjectResponse(
             UUID id,
             String name,
             String publicKey,
             String allowedOrigins,
+            String widgetLanguage,
             Instant createdAt
     ) {
         public static ProjectResponse from(Project project) {
@@ -41,6 +48,7 @@ public final class ProjectDtos {
                     project.getName(),
                     project.getPublicKey(),
                     project.getAllowedOrigins(),
+                    project.getWidgetLanguage(),
                     project.getCreatedAt()
             );
         }

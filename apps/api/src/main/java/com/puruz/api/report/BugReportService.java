@@ -1,11 +1,9 @@
 package com.puruz.api.report;
 
-import com.puruz.api.common.ForbiddenException;
-import com.puruz.api.common.InvalidCredentialsException;
+import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.ResourceNotFoundException;
 import com.puruz.api.project.Project;
-import com.puruz.api.project.ProjectRepository;
 import com.puruz.api.project.ProjectService;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
 import com.puruz.api.report.BugReportDtos.IngestReportRequest;
@@ -16,7 +14,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
 import java.util.UUID;
 
 @Service
@@ -25,16 +22,13 @@ public class BugReportService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final BugReportRepository bugReportRepository;
-    private final ProjectRepository projectRepository;
     private final ProjectService projectService;
 
     public BugReportService(
             BugReportRepository bugReportRepository,
-            ProjectRepository projectRepository,
             ProjectService projectService
     ) {
         this.bugReportRepository = bugReportRepository;
-        this.projectRepository = projectRepository;
         this.projectService = projectService;
     }
 
@@ -45,14 +39,7 @@ public class BugReportService {
             String fallbackUserAgent,
             IngestReportRequest request
     ) {
-        if (publicKey == null || publicKey.isBlank()) {
-            throw new InvalidCredentialsException("Missing X-Puruz-Key header");
-        }
-
-        Project project = projectRepository.findByPublicKey(publicKey.trim())
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid project public key"));
-
-        verifyOriginIfConfigured(project, requestOrigin);
+        Project project = projectService.getWidgetProjectOrThrow(publicKey, requestOrigin);
 
         String effectiveUserAgent = truncate(
                 request.userAgent() != null && !request.userAgent().isBlank()
@@ -100,7 +87,7 @@ public class BugReportService {
     public BugReportResponse getReport(UUID ownerId, UUID projectId, UUID reportId) {
         projectService.getOwnedProjectOrThrow(ownerId, projectId);
         BugReport report = bugReportRepository.findByIdAndProjectId(reportId, projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Bug report not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.REPORT_NOT_FOUND));
         return BugReportResponse.from(report);
     }
 
@@ -113,7 +100,7 @@ public class BugReportService {
     ) {
         projectService.getOwnedProjectOrThrow(ownerId, projectId);
         BugReport report = bugReportRepository.findByIdAndProjectId(reportId, projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Bug report not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.REPORT_NOT_FOUND));
 
         report.updateStatus(newStatus);
         BugReport saved = bugReportRepository.save(report);
@@ -124,21 +111,8 @@ public class BugReportService {
     public void deleteReport(UUID ownerId, UUID projectId, UUID reportId) {
         projectService.getOwnedProjectOrThrow(ownerId, projectId);
         BugReport report = bugReportRepository.findByIdAndProjectId(reportId, projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Bug report not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.REPORT_NOT_FOUND));
         bugReportRepository.delete(report);
-    }
-
-    private void verifyOriginIfConfigured(Project project, String requestOrigin) {
-        String configured = project.getAllowedOrigins();
-        if (configured == null || configured.isBlank() || requestOrigin == null || requestOrigin.isBlank()) {
-            return;
-        }
-        boolean allowed = Arrays.stream(configured.split(","))
-                .map(String::trim)
-                .anyMatch(origin -> origin.equalsIgnoreCase(requestOrigin.trim()));
-        if (!allowed) {
-            throw new ForbiddenException("Origin is not allowed for this project");
-        }
     }
 
     private String cleanOptional(String value) {

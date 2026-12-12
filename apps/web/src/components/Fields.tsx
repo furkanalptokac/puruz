@@ -1,3 +1,4 @@
+import { useI18n, type LanguagePreference } from '../i18n';
 import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
@@ -12,6 +13,7 @@ type InputProps = ComponentPropsWithoutRef<'input'> & {
 };
 
 export function Input({ label, settings, hint, error, className = '', ...props }: InputProps) {
+  const { messages } = useI18n();
   const id = useId();
   const inputId = props.id ?? id;
   const description = [props['aria-describedby'], hint && `${id}-hint`, error && `${id}-error`]
@@ -24,6 +26,16 @@ export function Input({ label, settings, hint, error, className = '', ...props }
       <input
         {...props}
         id={inputId}
+        onInvalid={(event) => {
+          const input = event.currentTarget;
+          if (input.validity.valueMissing) input.setCustomValidity(messages.requiredField);
+          else if (input.validity.typeMismatch && input.type === 'email') input.setCustomValidity(messages.invalidEmail);
+          props.onInvalid?.(event);
+        }}
+        onInput={(event) => {
+          event.currentTarget.setCustomValidity('');
+          props.onInput?.(event);
+        }}
         aria-invalid={error ? true : props['aria-invalid']}
         aria-describedby={description || undefined}
         className={`${control} ${surface} w-full px-2.75 py-2.25 text-[14px] placeholder:text-muted placeholder:opacity-80 aria-invalid:border-danger ${className}`}
@@ -41,6 +53,35 @@ export function Select({ className = '', compact, ...props }: ComponentPropsWith
       <select {...props} className={`${control} ${size} min-h-9 cursor-pointer appearance-none rounded-lg bg-surface pr-10 pl-3 forced-colors:appearance-auto`} />
       <ChevronDown aria-hidden="true" size={16} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted forced-colors:hidden" />
     </span>
+  );
+}
+
+interface LanguageSelectProps {
+  name: string;
+  label: string;
+  hint: string;
+  autoLabel: string;
+  value: LanguagePreference;
+  disabled?: boolean;
+  onChange: (value: LanguagePreference) => void;
+}
+
+export function LanguageSelect({ name, label, hint, autoLabel, value, disabled, onChange }: LanguageSelectProps) {
+  const id = useId();
+  return (
+    <div className="grid min-w-0 gap-2">
+      <label className="text-[13px] font-semibold" htmlFor={id}>{label}</label>
+      <Select id={id} name={name} value={value} disabled={disabled} aria-describedby={`${id}-hint`}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          if (next === 'auto' || next === 'en' || next === 'tr') onChange(next);
+        }}>
+        <option value="auto">{autoLabel}</option>
+        <option value="en" lang="en">English</option>
+        <option value="tr" lang="tr">Türkçe</option>
+      </Select>
+      <Hint id={`${id}-hint`}>{hint}</Hint>
+    </div>
   );
 }
 

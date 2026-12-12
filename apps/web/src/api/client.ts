@@ -27,14 +27,9 @@ export function setStoredToken(token: string | null): void {
 }
 
 export class ApiError extends Error {
-  readonly status: number;
-  readonly fieldErrors: Record<string, string>;
-
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
-    super(message);
+  constructor(readonly status: number, readonly problem: ProblemDetail) {
+    super(problem.detail || problem.title || `Request failed (${status})`);
     this.name = 'ApiError';
-    this.status = status;
-    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -77,8 +72,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const problem = (isJson && typeof data === 'object' && data !== null
       ? data
       : {}) as ProblemDetail;
-    const message = problem.detail || problem.title || `Request failed (${response.status})`;
-    throw new ApiError(response.status, message, problem.fieldErrors ?? {});
+    throw new ApiError(response.status, problem);
   }
 
   return data as T;

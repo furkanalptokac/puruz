@@ -1,11 +1,11 @@
+import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { Modal, ModalFooter } from '../../components/Modal';
 import { ErrorAlert, Input } from '../../components/Fields';
 import { Button } from '../../components/Button';
-import { messages } from '../../i18n';
+import { useI18n } from '../../i18n';
 import { FolderPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError } from '../../api/client';
 
 interface CreateProjectModalProps {
   open: boolean;
@@ -14,11 +14,11 @@ interface CreateProjectModalProps {
 }
 
 export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectModalProps) {
+  const { messages } = useI18n();
   const [name, setName] = useState('');
   const [allowedOrigins, setAllowedOrigins] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { error: errorMessage, setError: setErrorMessage, fieldErrors } = useRequestError(true);
 
   useEffect(() => {
     if (!open) return;
@@ -26,7 +26,6 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
     setName('');
     setAllowedOrigins('');
     setErrorMessage(null);
-    setFieldErrors({});
 
   }, [open]);
 
@@ -36,20 +35,12 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
     event.preventDefault();
     setSubmitting(true);
     setErrorMessage(null);
-    setFieldErrors({});
 
     try {
       await onCreate(name.trim(), allowedOrigins.trim());
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-        setFieldErrors(err.fieldErrors);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(messages.createFailed);
-      }
+      setErrorMessage(requestError(err, 'createFailed'));
     } finally {
       setSubmitting(false);
     }

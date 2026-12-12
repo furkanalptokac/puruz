@@ -2,14 +2,19 @@ package com.puruz.api.project;
 
 import com.puruz.api.auth.User;
 import com.puruz.api.auth.UserRepository;
+import com.puruz.api.common.ErrorCode;
+import com.puruz.api.common.ForbiddenException;
+import com.puruz.api.common.InvalidCredentialsException;
 import com.puruz.api.common.ResourceNotFoundException;
 import com.puruz.api.project.ProjectDtos.CreateProjectRequest;
 import com.puruz.api.project.ProjectDtos.ProjectResponse;
 import com.puruz.api.project.ProjectDtos.UpdateProjectRequest;
+import com.puruz.api.project.ProjectDtos.WidgetSettingsResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +36,7 @@ public class ProjectService {
     @Transactional
     public ProjectResponse createProject(UUID ownerId, CreateProjectRequest request) {
         User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
 
         String publicKey = generatePublicKey();
         String origins = request.allowedOrigins() != null ? request.allowedOrigins().trim() : null;
@@ -63,7 +68,7 @@ public class ProjectService {
     public ProjectResponse updateProject(UUID ownerId, UUID projectId, UpdateProjectRequest request) {
         Project project = getOwnedProjectOrThrow(ownerId, projectId);
         String origins = normalizeOrigins(request.allowedOrigins());
-        project.updateDetails(request.name().trim(), origins);
+        project.updateDetails(request.name().trim(), origins, request.widgetLanguage());
         return ProjectResponse.from(projectRepository.save(project));
     }
 
@@ -83,7 +88,39 @@ public class ProjectService {
     @Transactional(readOnly = true)
     public Project getOwnedProjectOrThrow(UUID ownerId, UUID projectId) {
         return projectRepository.findByIdAndOwnerId(projectId, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PROJECT_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public WidgetSettingsResponse getWidgetSettings(String publicKey, String requestOrigin) {
+        Project project = getWidgetProjectOrThrow(publicKey, requestOrigin);
+        return new WidgetSettingsResponse(project.getWidgetLanguage());
+    }
+
+    @Transactional(readOnly = true)
+    public Project getWidgetProjectOrThrow(String publicKey, String requestOrigin) {
+        if (publicKey == null || publicKey.isBlank()) {
+            throw new InvalidCredentialsException(ErrorCode.MISSING_PROJECT_KEY);
+        }
+
+        Project project = projectRepository.findByPublicKey(publicKey.trim())
+                .orElseThrow(() -> new InvalidCredentialsException(ErrorCode.INVALID_PROJECT_KEY));
+
+        verifyOriginIfConfigured(project, requestOrigin);
+        return project;
+    }
+
+    private void verifyOriginIfConfigured(Project project, String requestOrigin) {
+        String configured = project.getAllowedOrigins();
+        if (configured == null || configured.isBlank() || requestOrigin == null || requestOrigin.isBlank()) {
+            return;
+        }
+        boolean allowed = Arrays.stream(configured.split(","))
+                .map(String::trim)
+                .anyMatch(origin -> origin.equalsIgnoreCase(requestOrigin.trim()));
+        if (!allowed) {
+            throw new ForbiddenException(ErrorCode.ORIGIN_FORBIDDEN);
+        }
     }
 
     private String normalizeOrigins(String rawOrigins) {

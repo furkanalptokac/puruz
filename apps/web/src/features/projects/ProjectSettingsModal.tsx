@@ -1,26 +1,37 @@
 import { requestError, useRequestError } from '../../i18n/useRequestError';
-import { Modal, settingsBody } from '../../components/Modal';
+import { Modal } from '../../components/Modal';
+import { settingsBody, SettingsFooter, settingsForm } from '../../components/Settings';
+import { OriginSettings } from './OriginSettings';
 import { ErrorAlert, Hint, Input, LanguageSelect } from '../../components/Fields';
 import { Button, IconButton } from '../../components/Button';
 import { useI18n } from '../../i18n';
 import { useToast } from '../../components/Toast';
-import { Check, Copy, KeyRound, MessageSquare, RefreshCw, Settings, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, Copy, Eye, KeyRound, MessageSquare, RefreshCw, Settings, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { WidgetSettingsPanel } from './WidgetSettingsPanel';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { deleteProject, rotateProjectKey, updateProject } from '../../api/projects';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import type { ProjectResponse } from '../../types/api';
 
 interface ProjectSettingsModalProps {
-  open: boolean;
+  initialTab: 'general' | 'widget';
   project: ProjectResponse;
   onClose: () => void;
   onProjectUpdated: (project: ProjectResponse) => void;
   onProjectDeleted: (projectId: string) => void;
 }
 
+function splitOrigins(value: string | null) {
+  return (value ?? '').split(',').map((site) => site.trim());
+}
+
+function joinOrigins(sites: string[]) {
+  return sites.map((site) => site.trim()).filter(Boolean).join(',');
+}
+
 export function ProjectSettingsModal({
-  open,
+  initialTab,
   project,
   onClose,
   onProjectUpdated,
@@ -29,7 +40,8 @@ export function ProjectSettingsModal({
   const { messages, shortDate } = useI18n();
   const notify = useToast();
   const [name, setName] = useState(project.name);
-  const [allowedOrigins, setAllowedOrigins] = useState(project.allowedOrigins ?? '');
+  const [restricted, setRestricted] = useState(Boolean(project.allowedOrigins?.trim()));
+  const [sites, setSites] = useState(() => splitOrigins(project.allowedOrigins));
   const [widgetLanguage, setWidgetLanguage] = useState(project.widgetLanguage);
   const [saving, setSaving] = useState(false);
   const [rotating, setRotating] = useState(false);
@@ -40,37 +52,41 @@ export function ProjectSettingsModal({
   const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-
-    setName(project.name);
-    setWidgetLanguage(project.widgetLanguage);
-    setAllowedOrigins(project.allowedOrigins ?? '');
-    setError(null);
-    setCopied(false);
-    setConfirmRotateOpen(false);
-    setConfirmDeleteOpen(false);
-
-  }, [open, project.id, project.name, project.allowedOrigins, project.widgetLanguage]);
-
-  if (!open) return null;
-
-  const busy = saving || rotating || deleting;
+  const [tab, setTab] = useState(initialTab);
+  const [previewing, setPreviewing] = useState(false);
+  const [savingWidget, setSavingWidget] = useState(false);
+  const busy = saving || rotating || deleting || savingWidget;
+  const languageChanged = !project.widgetSettings && widgetLanguage !== project.widgetLanguage;
+  const allowedOrigins = restricted ? joinOrigins(sites) : '';
+  const valid = name.trim().length >= 2 && allowedOrigins.length <= 1000 && (!restricted || Boolean(allowedOrigins));
   const changed = name.trim() !== project.name ||
-    allowedOrigins.trim() !== (project.allowedOrigins ?? '') ||
-    widgetLanguage !== project.widgetLanguage;
+    restricted !== Boolean(project.allowedOrigins?.trim()) ||
+    allowedOrigins !== joinOrigins(splitOrigins(project.allowedOrigins)) ||
+    languageChanged;
+
+  function discard() {
+    setName(project.name);
+    setRestricted(Boolean(project.allowedOrigins?.trim()));
+    setSites(splitOrigins(project.allowedOrigins));
+    setWidgetLanguage(project.widgetLanguage);
+    setError(null);
+  }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || !changed || !valid) return;
     setSaving(true);
     setError(null);
 
     try {
       const updated = await updateProject(project.id, {
         name: name.trim(),
-        allowedOrigins: allowedOrigins.trim() || undefined,
-        widgetLanguage: widgetLanguage !== project.widgetLanguage ? widgetLanguage : undefined,
+        allowedOrigins: allowedOrigins || undefined,
+        widgetLanguage: languageChanged ? widgetLanguage : undefined,
       });
+      setName(updated.name);
+      setRestricted(Boolean(updated.allowedOrigins?.trim()));
+      setSites(splitOrigins(updated.allowedOrigins));
       onProjectUpdated(updated);
       notify('projectSaved');
     } catch (err) {
@@ -119,11 +135,14 @@ export function ProjectSettingsModal({
   async function handleCopyKey() {
     try {
       await navigator.clipboard.writeText(project.publicKey);
+      if (errorSection === 'key') setError(null);
       notify('keyCopied');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
+      setErrorSection('key');
+      setError('copyFailed');
     }
   }
 
@@ -132,117 +151,116 @@ export function ProjectSettingsModal({
       <Modal
         size="project"
         title={messages.projectSettings}
-        description={`${project.name} · ${messages.created} · ${shortDate.format(new Date(project.createdAt))}`}
+        description={
+          <span className="block truncate" title={project.name}>
+            {project.name}
+            <span className="max-[541px]:hidden"> · {messages.created} · {shortDate.format(new Date(project.createdAt))}</span>
+          </span>
+        }
         icon={<Settings size={18} />}
         busy={busy}
         closeLabel={messages.closeProjectSettings}
         onDismiss={onClose}
       >
-        <div className={`${settingsBody} flex flex-col gap-5`}>
-          <form className="flex flex-col gap-5" onSubmit={handleSave} noValidate>
-            <Input
-              label={messages.projectName}
-              settings
-              type="text"
-              disabled={busy}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              minLength={2}
-              maxLength={120}
-              required
-            />
-
-            <Input
-              label={messages.origins}
-              hint={messages.restrictOrigins}
-              settings
-              type="text"
-              disabled={busy}
-              value={allowedOrigins}
-              onChange={(e) => setAllowedOrigins(e.target.value)}
-              placeholder="https://app.example.com, https://example.com"
-              maxLength={1000}
-            />
-
-            <section aria-labelledby="widget-heading" className="grid gap-3.5 border-t border-line pt-5">
-              <h3 id="widget-heading" className="m-0 flex items-center gap-2 text-[14px] font-semibold">
-                <MessageSquare size={15} aria-hidden="true" />
-                {messages.widget}
-              </h3>
-              {widgetLanguage === undefined ? (
-                <Hint>{messages.widgetUpgrade}</Hint>
-              ) : (
-                <LanguageSelect
-                  name="widgetLanguage"
-                  label={messages.widgetLanguage}
-                  hint={widgetLanguage === 'auto' ? messages.widgetLanguageHint : messages.fixedLanguageHint}
-                  autoLabel={messages.visitorLanguage}
-                  value={widgetLanguage}
-                  onChange={setWidgetLanguage}
-                  disabled={busy}
-                />
-              )}
-            </section>
-
-            {error && errorSection === 'settings' && <ErrorAlert>{error}</ErrorAlert>}
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                disabled={busy || !changed || name.trim().length < 2}
-              >
-                {saving ? messages.saving : messages.saveSettings}
-              </Button>
+        <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
+          <div className="flex flex-wrap items-center justify-between gap-1 border-b border-line px-6 max-[541px]:px-4">
+            <div className="flex gap-4" role="tablist" aria-label={messages.projectSettings}>
+              {(['general', 'widget'] as const).map((id) => (
+                <button key={id} id={`project-tab-${id}`} type="button" role="tab" disabled={busy}
+                  aria-selected={tab === id} aria-controls={`project-panel-${id}`} tabIndex={tab === id ? 0 : -1}
+                  className="flex cursor-pointer items-center gap-2 border-b-2 border-transparent bg-transparent px-1 py-3.5 text-[14px] font-semibold text-muted hover:text-content focus-visible:-outline-offset-2 aria-selected:border-link aria-selected:text-link"
+                  onClick={() => { setTab(id); setPreviewing(false); }}
+                  onKeyDown={(event) => {
+                    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                    event.preventDefault();
+                    const next = event.key === 'Home' ? 'general' : event.key === 'End' ? 'widget' :
+                      id === 'general' ? 'widget' : 'general';
+                    setPreviewing(false);
+                    setTab(next);
+                    document.getElementById(`project-tab-${next}`)?.focus();
+                  }}>
+                  {id === 'general' ? <SlidersHorizontal size={16} /> : <MessageSquare size={16} />}
+                  {messages[id]}
+                </button>
+              ))}
             </div>
-          </form>
-
-          <div className="flex flex-col gap-3.5 border-t border-line pt-5.5">
-            <div className="flex items-center gap-1.75 text-[13px] font-semibold text-content">
-              <KeyRound size={15} strokeWidth={2} aria-hidden="true" />
-              <span>{messages.publicKey}</span>
-            </div>
-            {error && errorSection === 'key' && <ErrorAlert>{error}</ErrorAlert>}
-            <div className="flex items-center justify-between gap-2.5 rounded-[9px] border border-line bg-subtle py-2 pr-2.5 pl-3">
-              <code className="overflow-x-auto font-mono text-[12px] text-content">{project.publicKey}</code>
-              <IconButton
-                small
-                onClick={() => void handleCopyKey()}
-                title={copied ? messages.copied : messages.copyKey}
-                aria-label={messages.copyPublicKey}
-              >
-                {copied ? <Check size={14} strokeWidth={2.2} /> : <Copy size={14} strokeWidth={2} />}
-              </IconButton>
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-center justify-between gap-3.5 max-[481px]:grid-cols-1 max-[481px]:justify-items-start">
-              <Hint>{messages.rotateHint}</Hint>
-              <Button
-                variant="secondary"
-                onClick={() => setConfirmRotateOpen(true)}
-                disabled={busy}
-              >
-                <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
-                <span>{messages.rotate}</span>
-              </Button>
-            </div>
+            {tab === 'widget' && project.widgetSettings && (
+              <button type="button" aria-controls="widget-preview" aria-expanded={previewing}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-transparent px-1 py-2 text-[13px] font-semibold text-link min-[781px]:hidden"
+                onClick={() => setPreviewing(!previewing)}>
+                {previewing ? <SlidersHorizontal size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                {previewing ? messages.editWidget : messages.previewShort}
+              </button>
+            )}
           </div>
+          <div role="tabpanel" id="project-panel-general" aria-labelledby="project-tab-general"
+            className="min-h-0 min-w-0" hidden={tab !== 'general'}>
+            <form className={`${settingsForm} min-[781px]:grid-cols-[46%_minmax(0,1fr)]`} onSubmit={handleSave} noValidate>
+              <div className="min-h-0 overflow-y-auto overscroll-contain min-[781px]:contents">
+                <div className={settingsBody}>
+                  <fieldset className="m-0 grid min-w-0 gap-5 p-0" disabled={busy}>
+                    <Input label={messages.projectName} name="name" hint={messages.projectNameHint} settings
+                      value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={120} required />
+                    <div className="border-t border-line pt-5">
+                      <OriginSettings restricted={restricted} onRestrict={setRestricted} sites={sites} onChange={setSites} />
+                      {allowedOrigins.length > 1000 && <ErrorAlert>{messages.originsLength}</ErrorAlert>}
+                    </div>
+                    {!project.widgetSettings && widgetLanguage !== undefined && (
+                      <LanguageSelect name="widgetLanguage" label={messages.widgetLanguage} hint={messages.widgetLanguageHint}
+                        autoLabel={messages.visitorLanguage} value={widgetLanguage} onChange={setWidgetLanguage} />
+                    )}
+                  </fieldset>
+                </div>
 
-          {error && errorSection === 'delete' && <ErrorAlert>{error}</ErrorAlert>}
-          <div className="rounded-xl border border-(--danger-border) p-4.5">
-            <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-center justify-between gap-3.5 max-[481px]:grid-cols-1 max-[481px]:justify-items-start">
-              <div>
-                <strong className="text-[13px] text-danger">{messages.deleteProject}</strong>
-                <Hint className="m-0 mt-0.5">
-                  {messages.deleteHint}
-                </Hint>
+                <div className={`${settingsBody} row-span-2 border-l border-line bg-canvas max-[781px]:border-t max-[781px]:border-l-0`}>
+                  <section className="grid gap-4 rounded-xl border border-line bg-surface p-5 shadow-(--shadow-card) max-[881px]:p-4">
+                    <div className="flex items-center gap-2">
+                      <KeyRound size={16} className="text-muted" aria-hidden="true" />
+                      <h3 className="m-0 text-[14px] font-semibold">{messages.publicKey}</h3>
+                    </div>
+                    <Hint>{messages.publicKeyHint}</Hint>
+                    <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-canvas py-1.5 pr-1.5 pl-3">
+                      <code className="select-all font-mono text-[12px] leading-relaxed wrap-anywhere">{project.publicKey}</code>
+                      <IconButton small disabled={busy} onClick={() => void handleCopyKey()}
+                        title={copied ? messages.copied : messages.copyKey} aria-label={messages.copyPublicKey}>
+                        {copied ? <Check size={15} /> : <Copy size={15} />}
+                      </IconButton>
+                    </div>
+                    {error && errorSection === 'key' && <ErrorAlert>{error}</ErrorAlert>}
+                    <div className="grid gap-3 border-t border-line pt-4">
+                      <Hint>{messages.rotateHint}</Hint>
+                      <Button variant="secondary" className="justify-self-start" disabled={busy} onClick={() => setConfirmRotateOpen(true)}>
+                        <RefreshCw size={14} aria-hidden="true" />{messages.rotate}
+                      </Button>
+                    </div>
+                  </section>
+                  <section className="grid gap-3 rounded-xl border border-(--danger-border) bg-surface p-5 max-[881px]:p-4">
+                    <div className="flex items-center gap-2 text-danger">
+                      <Trash2 size={16} aria-hidden="true" />
+                      <h3 className="m-0 text-[14px] font-semibold">{messages.dangerZone}</h3>
+                    </div>
+                    <Hint>{messages.deleteHint}</Hint>
+                    {error && errorSection === 'delete' && <ErrorAlert>{error}</ErrorAlert>}
+                    <Button variant="danger" className="justify-self-start" disabled={busy} onClick={() => setConfirmDeleteOpen(true)}>
+                      {messages.deleteProject}
+                    </Button>
+                  </section>
+                </div>
               </div>
-              <Button
-                variant="danger"
-                onClick={() => setConfirmDeleteOpen(true)}
-                disabled={busy}
-              >
-                <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
-                <span>{messages.remove}</span>
-              </Button>
-            </div>
+              <SettingsFooter error={errorSection === 'settings' ? error : null}>
+                {changed && <Button variant="ghost" disabled={busy} onClick={discard}>{messages.restoreSaved}</Button>}
+                <Button type="submit" disabled={busy || !changed || !valid}>
+                  {saving ? messages.saving : messages.saveSettings}
+                </Button>
+              </SettingsFooter>
+            </form>
+          </div>
+          <div role="tabpanel" id="project-panel-widget" aria-labelledby="project-tab-widget"
+            className="min-h-0 min-w-0" hidden={tab !== 'widget'}>
+            {project.widgetSettings ? (
+              <WidgetSettingsPanel previewing={previewing} projectId={project.id} saved={project.widgetSettings} saving={savingWidget}
+                setSaving={setSavingWidget} onProjectUpdated={onProjectUpdated} />
+            ) : <Hint className="p-6">{messages.widgetUpgrade}</Hint>}
           </div>
         </div>
       </Modal>

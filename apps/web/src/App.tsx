@@ -155,9 +155,9 @@ function DashboardShell() {
         onCreate={handleCreateProject}
       />
 
-      {user && (
+      {user && accountModalOpen && (
         <UserSettingsModal
-          open={accountModalOpen}
+          key={user.id}
           user={user}
           onClose={() => setAccountModalOpen(false)}
           onUserUpdated={updateUser}

@@ -1,0 +1,2 @@
+ALTER TABLE projects
+    ADD COLUMN widget_icon_only BOOLEAN NOT NULL DEFAULT FALSE;

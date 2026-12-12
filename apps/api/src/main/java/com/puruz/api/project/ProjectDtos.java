@@ -1,6 +1,7 @@
 package com.puruz.api.project;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -32,7 +33,26 @@ public final class ProjectDtos {
             String widgetLanguage
     ) {}
 
-    public record WidgetSettingsResponse(String language) {}
+    // Only include values that can be shared with anonymous website visitors.
+    public record WidgetSettings(
+            @NotNull @Pattern(regexp = "auto|en|tr") String language,
+            @NotNull @Pattern(regexp = "light|dark") String theme,
+            @NotNull @Pattern(regexp = "#[0-9a-fA-F]{6}") String accentColor,
+            @NotNull @Pattern(regexp = "bottom-left|bottom-right") String position,
+            @NotNull @Size(max = 80) @Pattern(regexp = "[^\\p{Cc}]*") String buttonLabel,
+            Boolean iconOnly
+    ) {
+        public static WidgetSettings from(Project project) {
+            return new WidgetSettings(
+                    project.getWidgetLanguage(),
+                    project.getWidgetTheme(),
+                    project.getWidgetAccentColor(),
+                    project.getWidgetPosition(),
+                    project.getWidgetButtonLabel(),
+                    project.isWidgetIconOnly()
+            );
+        }
+    }
 
     public record ProjectResponse(
             UUID id,
@@ -40,6 +60,7 @@ public final class ProjectDtos {
             String publicKey,
             String allowedOrigins,
             String widgetLanguage,
+            WidgetSettings widgetSettings,
             Instant createdAt
     ) {
         public static ProjectResponse from(Project project) {
@@ -49,6 +70,7 @@ public final class ProjectDtos {
                     project.getPublicKey(),
                     project.getAllowedOrigins(),
                     project.getWidgetLanguage(),
+                    WidgetSettings.from(project),
                     project.getCreatedAt()
             );
         }

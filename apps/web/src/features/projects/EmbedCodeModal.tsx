@@ -11,11 +11,39 @@ interface EmbedCodeModalProps {
   open: boolean;
   project: ProjectResponse;
   onClose: () => void;
+  onCustomize: () => void;
 }
 
 type EmbedTab = 'html' | 'react';
 
-export function EmbedCodeModal({ open, project, onClose }: EmbedCodeModalProps) {
+// Keep quoted values intact, including escaped quotes in a JSX button label.
+const snippetTokens = {
+  html: /("[^"]*"|[\w-]+)/,
+  react: /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\w+)/,
+};
+
+function tokenColor(token: string) {
+  if (/^["']/.test(token)) return 'text-emerald-200';
+  if (token === 'script') return 'text-rose-300';
+  if (['import', 'from', 'export', 'function', 'return'].includes(token)) return 'text-violet-300';
+  if (/^[A-Z]/.test(token)) return 'text-amber-200';
+  return 'text-sky-300';
+}
+
+function HighlightedSnippet({ code, method }: { code: string; method: EmbedTab }) {
+  const parts = code.split(snippetTokens[method]);
+  return (
+    <pre className="m-0 overflow-x-auto p-3.5 text-[12px] leading-[1.65] text-(--code-text)">
+      <code className="font-mono">
+        {parts.map((part, index) => index % 2 === 0
+          ? part
+          : <span key={index} className={tokenColor(part)}>{part}</span>)}
+      </code>
+    </pre>
+  );
+}
+
+export function EmbedCodeModal({ open, project, onClose, onCustomize }: EmbedCodeModalProps) {
   const { messages } = useI18n();
   const notify = useToast();
   const [tab, setTab] = useState<EmbedTab>('html');
@@ -98,10 +126,14 @@ export function App() {
       </div>
 
       <div className="px-5.5 pt-5 pb-5.5">
+        <button type="button" onClick={onCustomize}
+          className="mb-4 cursor-pointer bg-transparent p-0 text-[13px] font-semibold text-link hover:underline">
+          {messages.customizeWidget}
+        </button>
         <Input
           label={messages.buttonLabel}
           hint={messages.buttonLabelHint}
-          type="text" placeholder={messages.buttonLabelExample} value={label}
+          type="text" placeholder={project.widgetSettings?.buttonLabel || messages.buttonLabelExample} value={label}
           onChange={(event) => {
             setLabel(event.target.value);
             setCopied(false);
@@ -120,7 +152,7 @@ export function App() {
               <span>{copied ? messages.copied : messages.copy}</span>
             </button>
           </div>
-          <pre className="m-0 overflow-x-auto p-3.5 font-mono text-[12px] leading-[1.55] text-(--code-text)">{activeSnippet}</pre>
+          <HighlightedSnippet code={activeSnippet} method={tab} />
         </div>
 
         <Hint className="mt-3">

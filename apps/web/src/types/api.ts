@@ -1,3 +1,5 @@
+import type { WidgetSettings } from '../../../../packages/widget/src/settings';
+
 export type ReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 export type ReportSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -37,7 +39,8 @@ export interface LoginRequest {
   password: string;
 }
 
-export type WidgetLanguage = 'auto' | 'en' | 'tr';
+export type { WidgetSettings };
+export type WidgetLanguage = WidgetSettings['language'];
 
 export interface ProjectResponse {
   id: string;
@@ -45,6 +48,7 @@ export interface ProjectResponse {
   publicKey: string;
   allowedOrigins: string | null;
   widgetLanguage?: WidgetLanguage;
+  widgetSettings?: WidgetSettings;
   createdAt: string;
 }
 

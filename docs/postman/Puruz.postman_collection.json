@@ -232,6 +232,21 @@
           }
         },
         {
+          "name": "Update Widget Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"auto\",\n  \"theme\": \"dark\",\n  \"accentColor\": \"#355d9e\",\n  \"position\": \"bottom-left\",\n  \"buttonLabel\": \"\",\n  \"iconOnly\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/widget-settings"
+          }
+        },
+        {
           "name": "Get Public Widget Settings",
           "request": {
             "method": "GET",

@@ -25,6 +25,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({ProjectController.class, WidgetSettingsController.class})
@@ -47,12 +48,70 @@ class WidgetSettingsWebTest {
     }
 
     @Test
-    void onlyExposesLanguageAndDisablesCaching() throws Exception {
+    void onlyExposesPresentationSettingsAndDisablesCaching() throws Exception {
         sampleProject().updateDetails("Private", ORIGIN, "tr");
         mvc.perform(get(URL).header(KEY, "pk_app").header(HttpHeaders.ORIGIN, ORIGIN))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(content().json("{\"language\":\"tr\"}", JsonCompareMode.STRICT));
+                .andExpect(content().json("""
+                        {"language":"tr","theme":"light","accentColor":"#17191d",
+                         "position":"bottom-right","buttonLabel":"","iconOnly":false}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    private static final String OWNER_URL = "/api/v1/projects/{id}/widget-settings";
+    private static final String SETTINGS = """
+            {"language":"tr","theme":"dark","accentColor":"#36Ac49",
+             "position":"bottom-left","buttonLabel":"  Sorun bildir  ","iconOnly":true}
+            """;
+
+    @Test
+    void ownerCanUpdateTheWidgetWithoutChangingProjectDetails() throws Exception {
+        Project project = sampleProject();
+        UUID owner = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        when(jwt.parseToken("valid")).thenReturn(Optional.of(new AuthenticatedUser(owner, "owner@example.com")));
+        when(projects.findByIdAndOwnerId(id, owner)).thenReturn(Optional.of(project));
+        when(projects.save(project)).thenReturn(project);
+        mvc.perform(put(OWNER_URL, id).header(HttpHeaders.AUTHORIZATION, "Bearer valid")
+                        .contentType(MediaType.APPLICATION_JSON).content(SETTINGS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.widgetLanguage").value("tr"))
+                .andExpect(jsonPath("$.widgetSettings.iconOnly").value(true))
+                .andExpect(jsonPath("$.widgetSettings.buttonLabel").value("Sorun bildir"))
+                .andExpect(jsonPath("$.name").value("Private"))
+                .andExpect(jsonPath("$.allowedOrigins").value(ORIGIN));
+
+        mvc.perform(get(URL).header(KEY, "pk_app").header(HttpHeaders.ORIGIN, ORIGIN))
+                .andExpect(status().isOk())
+                .andExpect(content().json(SETTINGS.replace("  Sorun bildir  ", "Sorun bildir"), JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void publicKeyAndUnrelatedAccountsCannotUpdateWidgetSettings() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(jwt.parseToken("valid")).thenReturn(Optional.of(new AuthenticatedUser(UUID.randomUUID(), "other@example.com")));
+        mvc.perform(put(OWNER_URL, id).header(KEY, "pk_app")
+                        .contentType(MediaType.APPLICATION_JSON).content(SETTINGS))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(OWNER_URL, id).header(HttpHeaders.AUTHORIZATION, "Bearer valid")
+                        .contentType(MediaType.APPLICATION_JSON).content(SETTINGS))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsInvalidOrIncompleteSettings() throws Exception {
+        when(jwt.parseToken("valid")).thenReturn(Optional.of(new AuthenticatedUser(UUID.randomUUID(), "owner@example.com")));
+        for (String body : new String[] {
+                "{}", SETTINGS.replace("\"tr\"", "\"fr\""), SETTINGS.replace("dark", "default"),
+                SETTINGS.replace("#36Ac49", "red"), SETTINGS.replace("bottom-left", "top"),
+                SETTINGS.replace("Sorun bildir", "a".repeat(81)), SETTINGS.replace("Sorun bildir", "a\\nb")
+        }) {
+            mvc.perform(put(OWNER_URL, UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, "Bearer valid")
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        verifyNoInteractions(projects);
     }
 
     @Test

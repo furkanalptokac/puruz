@@ -1,6 +1,6 @@
 package com.puruz.api.project;
 
-import com.puruz.api.project.ProjectDtos.WidgetSettingsResponse;
+import com.puruz.api.project.ProjectDtos.WidgetSettings;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +18,7 @@ public class WidgetSettingsController {
     }
 
     @GetMapping("/api/v1/widget-settings")
-    public ResponseEntity<WidgetSettingsResponse> getSettings(
+    public ResponseEntity<WidgetSettings> getSettings(
             @RequestHeader(name = "X-Puruz-Key", required = false) String publicKey,
             @RequestHeader(name = HttpHeaders.ORIGIN, required = false) String origin
     ) {

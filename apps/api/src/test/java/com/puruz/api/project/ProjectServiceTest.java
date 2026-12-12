@@ -77,6 +77,22 @@ class ProjectServiceTest {
     }
 
     @Test
+    void updatesFromOlderClientsPreserveTheIconOnlyPreference() {
+        UUID ownerId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        Project project = new Project(new User("owner@example.com", "hash", "Owner"), "App", "pk_app", null);
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(project));
+        when(projectRepository.save(project)).thenReturn(project);
+
+        project.updateWidgetSettings("tr", "light", "#17191d", "bottom-left", "", true);
+        ProjectResponse updated = projectService.updateWidgetSettings(ownerId, projectId,
+                new ProjectDtos.WidgetSettings("en", "dark", "#355d9e", "bottom-right", "", null));
+
+        assertTrue(updated.widgetSettings().iconOnly());
+        assertEquals("en", updated.widgetLanguage());
+    }
+
+    @Test
     void rotatePublicKey_replacesKeyWithFreshSecureRandomKey() {
         UUID ownerId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();

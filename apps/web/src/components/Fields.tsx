@@ -10,36 +10,45 @@ type InputProps = ComponentPropsWithoutRef<'input'> & {
   settings?: boolean;
   hint?: string;
   error?: string;
+  action?: ReactNode;
 };
 
-export function Input({ label, settings, hint, error, className = '', ...props }: InputProps) {
+export function Input({ label, settings, hint, error, action, className = '', ...props }: InputProps) {
   const { messages } = useI18n();
   const id = useId();
   const inputId = props.id ?? id;
   const description = [props['aria-describedby'], hint && `${id}-hint`, error && `${id}-error`]
     .filter(Boolean).join(' ');
   const layout = settings ? 'gap-2 font-semibold' : 'gap-1.5 font-medium';
-  const surface = settings ? 'min-h-10.5 rounded-md bg-canvas' : 'rounded-lg bg-surface';
+  const surface = settings ? 'min-h-10.5 rounded-lg bg-surface' : 'rounded-lg bg-surface';
+  const field = (
+    <input
+      {...props}
+      id={inputId}
+      onInvalid={(event) => {
+        const input = event.currentTarget;
+        if (input.validity.valueMissing) input.setCustomValidity(messages.requiredField);
+        else if (input.validity.typeMismatch && input.type === 'email') input.setCustomValidity(messages.invalidEmail);
+        props.onInvalid?.(event);
+      }}
+      onInput={(event) => {
+        event.currentTarget.setCustomValidity('');
+        props.onInput?.(event);
+      }}
+      aria-invalid={error ? true : props['aria-invalid']}
+      aria-describedby={description || undefined}
+      className={`${control} ${surface} w-full pl-2.75 ${action ? 'pr-11' : 'pr-2.75'} py-2.25 text-[14px] placeholder:text-muted placeholder:opacity-80 aria-invalid:border-danger ${className}`}
+    />
+  );
   return (
     <div className={`flex min-w-0 flex-col text-[13px] ${layout}`}>
       <label htmlFor={inputId}>{label}</label>
-      <input
-        {...props}
-        id={inputId}
-        onInvalid={(event) => {
-          const input = event.currentTarget;
-          if (input.validity.valueMissing) input.setCustomValidity(messages.requiredField);
-          else if (input.validity.typeMismatch && input.type === 'email') input.setCustomValidity(messages.invalidEmail);
-          props.onInvalid?.(event);
-        }}
-        onInput={(event) => {
-          event.currentTarget.setCustomValidity('');
-          props.onInput?.(event);
-        }}
-        aria-invalid={error ? true : props['aria-invalid']}
-        aria-describedby={description || undefined}
-        className={`${control} ${surface} w-full px-2.75 py-2.25 text-[14px] placeholder:text-muted placeholder:opacity-80 aria-invalid:border-danger ${className}`}
-      />
+      {action ? (
+        <div className="relative">
+          {field}
+          <div className="absolute inset-y-0 right-1 flex items-center">{action}</div>
+        </div>
+      ) : field}
       {hint && <Hint id={`${id}-hint`}>{hint}</Hint>}
       {error && <span id={`${id}-error`} className="text-[12px] font-medium text-danger">{error}</span>}
     </div>

@@ -8,13 +8,13 @@ const sizes = {
   confirm: 'max-w-[420px] rounded-2xl',
   default: 'max-w-[480px] rounded-2xl',
   embed: 'max-w-[520px] rounded-2xl',
-  project: 'max-w-[680px] rounded-xl',
-  account: 'h-[min(552px,calc(100dvh-32px))] max-w-[760px] rounded-xl max-[541px]:h-dvh max-[541px]:max-h-dvh max-[541px]:w-full max-[541px]:rounded-none max-[541px]:border-0',
+  project: 'h-[min(740px,calc(100dvh-32px))] max-w-[944px] rounded-2xl max-[781px]:h-dvh max-[781px]:max-h-dvh max-[781px]:w-full max-[781px]:rounded-none max-[781px]:border-0',
+  account: 'h-[min(560px,calc(100dvh-32px))] max-w-[800px] rounded-2xl max-[641px]:h-dvh max-[641px]:max-h-dvh max-[641px]:w-full max-[641px]:rounded-none max-[641px]:border-0',
 };
 
 interface ModalProps {
   title: string;
-  description?: string;
+  description?: ReactNode;
   icon?: ReactNode;
   danger?: boolean;
   size?: keyof typeof sizes;
@@ -64,7 +64,7 @@ export function Modal({
       }}
     >
       <header className={`flex justify-between gap-3.5 border-b border-line ${header}`}>
-        <div className="flex min-w-0 items-start gap-3">
+        <div className={`flex min-w-0 gap-3 ${description ? 'items-start' : 'items-center'}`}>
           {icon && (
             <div aria-hidden="true" className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-[10px] border ${tone}`}>
               {icon}
@@ -86,15 +86,9 @@ export function Modal({
   );
 }
 
-export const settingsBody = 'min-w-0 overflow-auto overscroll-contain px-[clamp(24px,4vw,32px)] py-6 max-[541px]:px-4 max-[541px]:py-5';
-
-export function ModalFooter({ children, settings, className = '' }: {
-  children: ReactNode;
-  settings?: boolean;
-  className?: string;
-}) {
+export function ModalFooter({ children }: { children: ReactNode }) {
   return (
-    <div className={`mt-1 flex flex-wrap items-center justify-end gap-2.5 border-t border-line ${settings ? 'pt-5' : 'pt-3'} ${className}`}>
+    <div className="mt-1 flex flex-wrap items-center justify-end gap-2.5 border-t border-line pt-3">
       {children}
     </div>
   );

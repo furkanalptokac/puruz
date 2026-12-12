@@ -69,7 +69,7 @@ export function ReportBoard({
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [busyReportId, setBusyReportId] = useState<string | null>(null);
   const [embedModalOpen, setEmbedModalOpen] = useState(false);
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'general' | 'widget' | null>(null);
   const [pendingDeleteReport, setPendingDeleteReport] = useState<BugReportResponse | null>(null);
 
   const [refreshVersion, refreshReports] = useReducer((version: number) => version + 1, 0);
@@ -186,7 +186,7 @@ export function ReportBoard({
             <Code2 size={16} strokeWidth={2} /> {messages.install}
           </Button>
           <IconButton
-            onClick={() => setSettingsModalOpen(true)}
+            onClick={() => setSettingsTab('general')}
             aria-label={messages.projectSettings}
             title={messages.projectSettings}
           >
@@ -383,15 +383,21 @@ export function ReportBoard({
         open={embedModalOpen}
         project={project}
         onClose={() => setEmbedModalOpen(false)}
+        onCustomize={() => {
+          setEmbedModalOpen(false);
+          setSettingsTab('widget');
+        }}
       />
 
-      <ProjectSettingsModal
-        open={settingsModalOpen}
-        project={project}
-        onClose={() => setSettingsModalOpen(false)}
-        onProjectUpdated={onProjectUpdated}
-        onProjectDeleted={onProjectDeleted}
-      />
+      {settingsTab && (
+        <ProjectSettingsModal
+          initialTab={settingsTab}
+          project={project}
+          onClose={() => setSettingsTab(null)}
+          onProjectUpdated={onProjectUpdated}
+          onProjectDeleted={onProjectDeleted}
+        />
+      )}
 
       <ConfirmModal
         open={pendingDeleteReport !== null}

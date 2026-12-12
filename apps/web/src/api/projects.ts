@@ -1,4 +1,4 @@
-import type { CreateProjectRequest, ProjectResponse, UpdateProjectRequest } from '../types/api';
+import type { CreateProjectRequest, ProjectResponse, UpdateProjectRequest, WidgetSettings } from '../types/api';
 import { apiRequest } from './client';
 
 export function listProjects(): Promise<ProjectResponse[]> {
@@ -19,6 +19,13 @@ export function updateProject(
   return apiRequest<ProjectResponse>(`/api/v1/projects/${projectId}`, {
     method: 'PATCH',
     body: payload,
+  });
+}
+
+export function updateWidgetSettings(projectId: string, settings: WidgetSettings): Promise<ProjectResponse> {
+  return apiRequest<ProjectResponse>(`/api/v1/projects/${projectId}/widget-settings`, {
+    method: 'PUT',
+    body: settings,
   });
 }
 

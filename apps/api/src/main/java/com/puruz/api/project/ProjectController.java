@@ -4,6 +4,7 @@ import com.puruz.api.auth.AuthenticatedUser;
 import com.puruz.api.project.ProjectDtos.CreateProjectRequest;
 import com.puruz.api.project.ProjectDtos.ProjectResponse;
 import com.puruz.api.project.ProjectDtos.UpdateProjectRequest;
+import com.puruz.api.project.ProjectDtos.WidgetSettings;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -61,6 +63,15 @@ public class ProjectController {
             @Valid @RequestBody UpdateProjectRequest request
     ) {
         return projectService.updateProject(currentUser.id(), projectId, request);
+    }
+
+    @PutMapping("/{projectId}/widget-settings")
+    public ProjectResponse updateWidgetSettings(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @Valid @RequestBody WidgetSettings settings
+    ) {
+        return projectService.updateWidgetSettings(currentUser.id(), projectId, settings);
     }
 
     @PostMapping("/{projectId}/rotate-key")

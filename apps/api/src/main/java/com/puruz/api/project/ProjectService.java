@@ -9,7 +9,7 @@ import com.puruz.api.common.ResourceNotFoundException;
 import com.puruz.api.project.ProjectDtos.CreateProjectRequest;
 import com.puruz.api.project.ProjectDtos.ProjectResponse;
 import com.puruz.api.project.ProjectDtos.UpdateProjectRequest;
-import com.puruz.api.project.ProjectDtos.WidgetSettingsResponse;
+import com.puruz.api.project.ProjectDtos.WidgetSettings;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,6 +73,14 @@ public class ProjectService {
     }
 
     @Transactional
+    public ProjectResponse updateWidgetSettings(UUID ownerId, UUID projectId, WidgetSettings settings) {
+        Project project = getOwnedProjectOrThrow(ownerId, projectId);
+        project.updateWidgetSettings(settings.language(), settings.theme(), settings.accentColor(),
+                settings.position(), settings.buttonLabel(), settings.iconOnly());
+        return ProjectResponse.from(projectRepository.save(project));
+    }
+
+    @Transactional
     public ProjectResponse rotatePublicKey(UUID ownerId, UUID projectId) {
         Project project = getOwnedProjectOrThrow(ownerId, projectId);
         project.rotatePublicKey(generatePublicKey());
@@ -92,9 +100,9 @@ public class ProjectService {
     }
 
     @Transactional(readOnly = true)
-    public WidgetSettingsResponse getWidgetSettings(String publicKey, String requestOrigin) {
+    public WidgetSettings getWidgetSettings(String publicKey, String requestOrigin) {
         Project project = getWidgetProjectOrThrow(publicKey, requestOrigin);
-        return new WidgetSettingsResponse(project.getWidgetLanguage());
+        return WidgetSettings.from(project);
     }
 
     @Transactional(readOnly = true)

@@ -1,6 +1,6 @@
 # Dashboard language
 
-Open **Account settings → Language & theme → Dashboard language** to choose English, Türkçe or the browser language. The dashboard uses the browser language on first visit. Turkish language tags such as `tr-TR` select Turkish. Other languages fall back to English.
+Open **Account settings → Language & theme**. Choose a light or dark dashboard preview, then select **Browser default**, **English** or **Türkçe** under **Dashboard language**. Changes take effect immediately. The dashboard uses the browser language on first visit. Turkish language tags such as `tr-TR` select Turkish. Other languages fall back to English.
 
 The dashboard stores an explicit choice as `en` or `tr` under `puruz_language` in local storage. Choosing the browser language removes that key. Tabs on the same origin share the preference. It applies to all accounts in that browser profile and does not sync across devices. Embedded widgets have a separate [project language setting](widget-language.md). The dashboard preference does not affect outgoing email.
 

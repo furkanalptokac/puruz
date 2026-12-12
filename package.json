@@ -10,6 +10,7 @@
     "dev:widget": "pnpm --filter @puruz/widget dev",
     "build:web": "pnpm --filter @puruz/web build",
     "build:widget": "pnpm --filter @puruz/widget build",
+    "build:react": "pnpm --filter @puruz/react build",
     "test:api": "mvn -f apps/api/pom.xml test"
   }
 }

@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "vite --port 5174",
-    "build": "tsc --noEmit && vite build",
+    "build": "vite build && tsc",
     "preview": "vite preview --port 5174"
   },
   "devDependencies": {

@@ -4,6 +4,7 @@ export interface PuruzWidgetConfig {
   projectKey: string;
   apiUrl: string;
   buttonLabel?: string;
+  reporterEmail?: string;
 }
 
 interface IngestPayload {
@@ -27,8 +28,9 @@ const WIDGET_STYLES = `
 :host {
   all: initial;
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  color-scheme: light;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 2147483647;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #0f172a;
@@ -45,37 +47,39 @@ const WIDGET_STYLES = `
   padding: 10px 16px;
   border-radius: 999px;
   border: none;
-  background: #4f46e5;
+  background: #07594f;
   color: #ffffff;
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 25px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 10px 26px rgba(38, 140, 107, 0.38);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .pp-launcher:hover {
-  background: #4338ca;
+  background: #087265;
   transform: translateY(-1px);
 }
 
-.pp-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #a5b4fc;
+.pp-brand-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .pp-panel {
-  width: 340px;
+  width: 360px;
+  max-height: calc(100dvh - 88px - env(safe-area-inset-bottom));
   max-width: calc(100vw - 32px);
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
   margin-bottom: 12px;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
   display: none;
 }
 
@@ -87,14 +91,15 @@ const WIDGET_STYLES = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 16px 20px;
   border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
+  background: #f0f7ed;
 }
 
 .pp-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 18px;
+  letter-spacing: -.03em;
   font-weight: 700;
   color: #0f172a;
 }
@@ -116,7 +121,7 @@ const WIDGET_STYLES = `
 }
 
 .pp-body {
-  padding: 14px 16px 16px;
+  padding: 16px 20px 20px;
 }
 
 .pp-form {
@@ -158,15 +163,15 @@ const WIDGET_STYLES = `
 .pp-field input:focus,
 .pp-field textarea:focus,
 .pp-field select:focus {
-  outline: 2px solid rgba(79, 70, 229, 0.25);
-  border-color: #4f46e5;
+  outline: 2px solid rgba(38, 140, 107, 0.25);
+  border-color: #087265;
 }
 
 .pp-submit {
   border: none;
   border-radius: 8px;
   padding: 10px 14px;
-  background: #4f46e5;
+  background: #087265;
   color: #ffffff;
   font-family: inherit;
   font-size: 13px;
@@ -175,7 +180,7 @@ const WIDGET_STYLES = `
 }
 
 .pp-submit:hover:not(:disabled) {
-  background: #4338ca;
+  background: #07594f;
 }
 
 .pp-submit:disabled {
@@ -243,6 +248,7 @@ export function init(config: PuruzWidgetConfig): void {
     style.textContent = WIDGET_STYLES;
 
     const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display:grid;justify-items:end';
     wrapper.innerHTML = `
       <div class="pp-panel" role="dialog" aria-label="Report a bug">
         <div class="pp-header">
@@ -270,7 +276,7 @@ export function init(config: PuruzWidgetConfig): void {
             </div>
             <div class="pp-field">
               <label for="pp-email">Your email (optional)</label>
-              <input id="pp-email" name="reporterEmail" type="email" placeholder="you@example.com" maxlength="255" />
+              <input id="pp-email" name="reporterEmail" type="email" placeholder="you@example.com" maxlength="255" value="${escapeHtml(config.reporterEmail || '')}" />
             </div>
             <div class="pp-feedback" role="status"></div>
             <button type="submit" class="pp-submit">Send report</button>
@@ -279,7 +285,9 @@ export function init(config: PuruzWidgetConfig): void {
         </div>
       </div>
       <button type="button" class="pp-launcher" aria-expanded="false">
-        <span class="pp-dot" aria-hidden="true"></span>
+        <span class="pp-brand-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="18" height="18"><path d="M9 39h14l8-17 9 23 6-12h9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><circle cx="23" cy="14" r="3.3"/><circle cx="39" cy="14" r="3.3"/></g></svg>
+        </span>
         <span>${escapeHtml(config.buttonLabel || 'Report a bug')}</span>
       </button>
     `;
@@ -305,6 +313,8 @@ export function init(config: PuruzWidgetConfig): void {
       if (open) {
         const titleInput = shadow.querySelector<HTMLInputElement>('#pp-title');
         titleInput?.focus();
+      } else {
+        launcher.focus();
       }
     };
 
@@ -314,6 +324,12 @@ export function init(config: PuruzWidgetConfig): void {
     };
 
     launcher.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+      }
+    });
     closeBtn.addEventListener('click', () => setOpen(false));
 
     form.addEventListener('submit', async (event) => {
@@ -422,9 +438,10 @@ function autoInitFromScriptTag(): void {
     const projectKey = script.dataset.projectKey;
     const apiUrl = script.dataset.apiUrl;
     const buttonLabel = script.dataset.buttonLabel;
+    const reporterEmail = script.dataset.reporterEmail;
 
     if (projectKey && apiUrl) {
-      init({ projectKey, apiUrl, buttonLabel });
+      init({ projectKey, apiUrl, buttonLabel, reporterEmail });
     }
   } catch (err) {
     console.warn('[Pürüz] Auto-init failed:', err);

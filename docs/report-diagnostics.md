@@ -4,7 +4,7 @@
 
 Open **Project settings → Diagnostics**. The sample report uses illustrative data and never monitors the dashboard. Enable **Console errors** or **Failed requests** independently. Both are off for new and existing projects. Save, then reload the page running the widget.
 
-Deploy the API with Flyway V7 first, then update the dashboard, widget script and any bundled React consumers. Existing script embeds can keep their URLs if those URLs serve the new bundle. Older widgets continue to work without the new controls. Older APIs cannot enforce the new sharing preference and may save the browser user agent from the request.
+Deploy the API with Flyway V7 first, then update the dashboard, widget script and any [framework integrations](widget-integrations.md). Existing script embeds can keep their URLs if those URLs serve the new bundle. Older widgets continue to work without the new controls. Older APIs cannot enforce the new sharing preference and may save the browser user agent from the request.
 
 ## What a visitor shares
 

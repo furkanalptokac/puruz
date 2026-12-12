@@ -1,12 +1,14 @@
 import { useI18n, type Messages, type MessageKey } from '../i18n';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 type ToastText = MessageKey | ((messages: Messages) => string);
+type ToastTone = 'success' | 'error';
+type Toast = { text: ToastText; tone: ToastTone };
 
-const NotifyContext = createContext<((text: ToastText) => void) | null>(null);
-const MessageContext = createContext<{ text: ToastText } | null>(null);
+const NotifyContext = createContext<((text: ToastText, tone?: ToastTone) => void) | null>(null);
+const MessageContext = createContext<Toast | null>(null);
 
 export function useToast() {
   const notify = useContext(NotifyContext);
@@ -25,7 +27,9 @@ export function ToastRegion() {
     >
       {message && (
         <div className="flex items-center gap-2.5 rounded-lg border border-(--border-hover) bg-(--surface-elevated) px-4 py-3 text-[14px] text-content shadow-(--shadow-card)">
-          <CheckCircle2 className="flex-none text-(--success)" size={17} aria-hidden="true" />
+          {message.tone === 'error'
+            ? <CircleAlert className="flex-none text-danger" size={17} aria-hidden="true" />
+            : <CheckCircle2 className="flex-none text-(--success)" size={17} aria-hidden="true" />}
           {typeof message.text === 'function' ? message.text(messages) : messages[message.text]}
         </div>
       )}
@@ -34,8 +38,8 @@ export function ToastRegion() {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState<{ text: ToastText } | null>(null);
-  const notify = useCallback((text: ToastText) => setMessage({ text }), []);
+  const [message, setMessage] = useState<Toast | null>(null);
+  const notify = useCallback((text: ToastText, tone: ToastTone = 'success') => setMessage({ text, tone }), []);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(null), 5000);

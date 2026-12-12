@@ -189,7 +189,7 @@ export function ReportBoard({
             variant="secondary"
             onClick={() => setEmbedModalOpen(true)}
             aria-label={messages.install}
-            title={messages.installTitle}
+            title={messages.install}
           >
             <Code2 size={16} strokeWidth={2} /> {messages.install}
           </Button>

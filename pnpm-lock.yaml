@@ -19,6 +19,9 @@ importers:
       react-dom:
         specifier: ^19.1.0
         version: 19.3.1(react@19.3.1)
+      simple-icons:
+        specifier: ^16.0.0
+        version: 16.40.0
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
@@ -1069,6 +1072,10 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  simple-icons@16.40.0:
+    resolution: {integrity: sha512-mR75mzXiX1woDbERaCYfDOn9/AuneWb0c4N+fLjqi5foLEz7HT4nYJfXZD1p8qwbFRVYvMAGHkc7ME4TnDCQyA==}
+    engines: {node: '>=0.12.18'}
+
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
@@ -2005,6 +2012,8 @@ snapshots:
   semver@6.3.2: {}
 
   semver@7.8.6: {}
+
+  simple-icons@16.40.0: {}
 
   source-map-js@1.3.0: {}
 

@@ -1,11 +1,19 @@
+import { Code2, Settings2 } from 'lucide-react';
+import { useState } from 'react';
+import angular from 'simple-icons/icons/angular.svg?inline';
+import html from 'simple-icons/icons/html5.svg?inline';
+import next from 'simple-icons/icons/nextdotjs.svg?inline';
+import nuxt from 'simple-icons/icons/nuxt.svg?inline';
+import react from 'simple-icons/icons/react.svg?inline';
+import svelte from 'simple-icons/icons/svelte.svg?inline';
+import vue from 'simple-icons/icons/vuedotjs.svg?inline';
+import { getApiBaseUrl } from '../../api/client';
 import { Modal } from '../../components/Modal';
 import { Hint, Input } from '../../components/Fields';
 import { useI18n } from '../../i18n';
-import { useToast } from '../../components/Toast';
-import { Check, Code2, Copy } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { getApiBaseUrl } from '../../api/client';
 import type { ProjectResponse } from '../../types/api';
+import { InstallCode } from './InstallCode';
+import { installCommand, installationSnippet, integrations, managers, type Integration, type PackageManager } from './installation';
 
 interface EmbedCodeModalProps {
   open: boolean;
@@ -14,152 +22,91 @@ interface EmbedCodeModalProps {
   onCustomize: () => void;
 }
 
-type EmbedTab = 'html' | 'react';
-
-// Keep quoted values intact, including escaped quotes in a JSX button label.
-const snippetTokens = {
-  html: /("[^"]*"|[\w-]+)/,
-  react: /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\w+)/,
+const logos: Record<Integration, [string, string]> = {
+  html: [html, 'text-[#e4562b]'],
+  react: [react, 'text-[#169dc5]'],
+  vue: [vue, 'text-[#36a875]'],
+  angular: [angular, 'text-[#e33866]'],
+  svelte: [svelte, 'text-[#ff5421]'],
+  next: [next, 'text-content'],
+  nuxt: [nuxt, 'text-[#12b581]'],
+  sveltekit: [svelte, 'text-[#ff5421]'],
 };
 
-function tokenColor(token: string) {
-  if (/^["']/.test(token)) return 'text-emerald-200';
-  if (token === 'script') return 'text-rose-300';
-  if (['import', 'from', 'export', 'function', 'return'].includes(token)) return 'text-violet-300';
-  if (/^[A-Z]/.test(token)) return 'text-amber-200';
-  return 'text-sky-300';
-}
-
-function HighlightedSnippet({ code, method }: { code: string; method: EmbedTab }) {
-  const parts = code.split(snippetTokens[method]);
+function IntegrationPicker({ method, onChange }: { method: Integration; onChange: (method: Integration) => void }) {
+  const { messages } = useI18n();
   return (
-    <pre className="m-0 overflow-x-auto p-3.5 text-[12px] leading-[1.65] text-(--code-text)">
-      <code className="font-mono">
-        {parts.map((part, index) => index % 2 === 0
-          ? part
-          : <span key={index} className={tokenColor(part)}>{part}</span>)}
-      </code>
-    </pre>
+    <nav aria-label={messages.installMethod}
+      className="min-h-0 overflow-y-auto border-r border-line bg-canvas px-3 py-5 max-[741px]:border-r-0 max-[741px]:border-b max-[741px]:px-2 max-[741px]:py-2">
+      <h3 className="mx-3 mt-0 mb-3 text-[11px] font-semibold tracking-wider text-muted uppercase max-[741px]:hidden">{messages.installMethod}</h3>
+      <div className="grid gap-1 max-[741px]:grid-cols-4">
+        {(Object.keys(integrations) as Integration[]).map((id) => {
+          const [image, color] = logos[id];
+          return (
+            <button key={id} type="button" aria-pressed={method === id} onClick={() => onChange(id)}
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-transparent bg-transparent px-3 text-[13px] font-medium text-muted hover:text-content focus-visible:-outline-offset-2 aria-pressed:border-line aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:text-content aria-pressed:shadow-(--shadow-card) max-[741px]:min-h-12 max-[741px]:flex-col max-[741px]:justify-center max-[741px]:gap-1 max-[741px]:px-0 max-[741px]:text-[11px]">
+              <span aria-hidden="true" className={`size-[18px] shrink-0 bg-current mask-contain mask-center mask-no-repeat ${color}`}
+                style={{ maskImage: `url("${image}")` }} />
+              {integrations[id].name}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
 export function EmbedCodeModal({ open, project, onClose, onCustomize }: EmbedCodeModalProps) {
   const { messages } = useI18n();
-  const notify = useToast();
-  const [tab, setTab] = useState<EmbedTab>('html');
-  const [copied, setCopied] = useState(false);
+  const [method, setMethod] = useState<Integration>('html');
+  const [manager, setManager] = useState<PackageManager>('npm');
   const [label, setLabel] = useState('');
 
-  useEffect(() => {
-    setLabel('');
-  }, [project.id]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    setCopied(false);
-  }, [open]);
-
   if (!open) return null;
-
-  const apiBaseUrl = getApiBaseUrl();
-  const buttonLabel = label.trim();
-  const htmlLabel = buttonLabel.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-
-  const htmlSnippet = `<script
-  src="https://your-cdn/puruz-widget.iife.js"
-  data-project-key="${project.publicKey}"
-  data-api-url="${apiBaseUrl}"${buttonLabel ? `\n  data-button-label="${htmlLabel}"` : ''}
-  defer
-></script>`;
-
-  const reactSnippet = `import { PuruzWidget } from '@puruz/react';
-
-export function App() {
-  return (
-    <PuruzWidget
-      projectKey="${project.publicKey}"
-      apiUrl="${apiBaseUrl}"${buttonLabel ? `\n      buttonLabel={${JSON.stringify(buttonLabel)}}` : ''}
-    />
-  );
-}`;
-
-  const activeSnippet = tab === 'html' ? htmlSnippet : reactSnippet;
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(activeSnippet);
-      notify('snippetCopied');
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  }
+  const { file, adapter } = integrations[method];
+  const snippet = installationSnippet(method, project.publicKey, getApiBaseUrl(), label);
 
   return (
-    <Modal
-      size="embed"
-      title={messages.install}
-      description={messages.installHint(project.name)}
-      icon={<Code2 size={18} />}
-      closeLabel={messages.closeInstall}
-      onDismiss={onClose}
-    >
-      <div className="flex flex-wrap gap-1 border-b border-line px-5.5 pt-2.5" role="tablist" aria-label={messages.installMethod}>
-        {(['html', 'react'] as const).map((method) => (
-          <button
-            key={method}
-            type="button"
-            role="tab"
-            aria-selected={tab === method}
-            className="-mb-px cursor-pointer border-b-2 border-transparent bg-transparent px-3 pt-2 pb-2.5 text-[13px] font-semibold text-muted transition-colors hover:text-content aria-selected:border-action aria-selected:text-action"
-            onClick={() => {
-              setTab(method);
-              setCopied(false);
-            }}
-          >
-            {method === 'html' ? 'HTML <script>' : 'React (@puruz/react)'}
-          </button>
-        ))}
-      </div>
-
-      <div className="px-5.5 pt-5 pb-5.5">
-        <button type="button" onClick={onCustomize}
-          className="mb-4 cursor-pointer bg-transparent p-0 text-[13px] font-semibold text-link hover:underline">
-          {messages.customizeWidget}
-        </button>
-        <Input
-          label={messages.buttonLabel}
-          hint={messages.buttonLabelHint}
-          type="text" placeholder={project.widgetSettings?.buttonLabel || messages.buttonLabelExample} value={label}
-          onChange={(event) => {
-            setLabel(event.target.value);
-            setCopied(false);
-          }}
-        />
-        <div className="mt-4 overflow-hidden rounded-[10px] border border-(--code-border) bg-(--code-bg)">
-          <div className="flex items-center justify-between border-b border-(--code-border) px-3 py-2 font-mono text-[11px] text-(--line)">
-            <span>{tab === 'html' ? 'index.html' : 'App.tsx'}</span>
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center gap-1.25 rounded-md border border-(--code-border) bg-(--code-bg) px-2.25 py-1 text-[11px] font-semibold text-(--code-text) hover:border-(--sage) hover:bg-(--ink)"
-              onClick={() => void handleCopy()}
-              aria-label={messages.copySnippet}
-            >
-              {copied ? <Check size={14} strokeWidth={2.2} /> : <Copy size={14} strokeWidth={2} />}
-              <span>{copied ? messages.copied : messages.copy}</span>
+    <Modal size="embed" title={messages.install} icon={<Code2 size={18} />}
+      description={<span className="block truncate" title={project.name}>{project.name}</span>}
+      closeLabel={messages.closeInstall} onDismiss={onClose}>
+      <div className="grid min-h-0 grid-cols-[184px_minmax(0,1fr)] max-[741px]:block max-[741px]:overflow-y-auto max-[741px]:overscroll-contain">
+        <IntegrationPicker method={method} onChange={setMethod} />
+        <div key={method} className="flex min-h-0 min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain p-6 max-[881px]:p-4 max-[741px]:overflow-visible max-[541px]:gap-4">
+          <section className="grid min-w-0 shrink-0 gap-2.5">
+            <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+              <h3 className="m-0 text-[14px] font-semibold">{adapter ? messages.installPackages : messages.buildScript}</h3>
+              {adapter && (
+                <div role="radiogroup" aria-label={messages.packageManager}
+                  className="grid grid-cols-4 gap-0.5 rounded-lg border border-line bg-canvas p-0.5 max-[541px]:w-full">
+                  {managers.map((name) => (
+                    <label key={name}
+                      className="relative flex min-h-7 cursor-pointer items-center justify-center rounded-md px-2.5 text-[12px] font-medium text-muted hover:text-content has-checked:bg-surface has-checked:font-semibold has-checked:text-content has-checked:shadow-(--shadow-card) has-focus-visible:outline-2 has-focus-visible:outline-link pointer-coarse:min-h-9 forced-colors:has-checked:outline">
+                      <input type="radio" className="sr-only" name="packageManager" value={name}
+                        checked={manager === name} onChange={() => setManager(name)} />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Hint className="wrap-anywhere">{adapter ? messages.localInstallHint : messages.buildScriptHint}</Hint>
+            <InstallCode value={installCommand(method, manager)} />
+          </section>
+          <div className="relative shrink-0 border-t border-line pt-4">
+            <button type="button" onClick={onCustomize}
+              className="absolute top-3.5 right-0 inline-flex cursor-pointer items-center gap-1.5 bg-transparent p-0 text-[12px] font-semibold text-link hover:underline">
+              <Settings2 size={14} aria-hidden="true" />{messages.customizeWidget}
             </button>
+            <Input label={messages.buttonLabel} hint={messages.buttonLabelHint} type="text" maxLength={80}
+              placeholder={project.widgetSettings?.buttonLabel || messages.buttonLabelExample}
+              value={label} onChange={(event) => setLabel(event.target.value)} />
           </div>
-          <HighlightedSnippet code={activeSnippet} method={tab} />
+          <section className="flex min-h-[280px] min-w-0 flex-1 flex-col gap-2.5 max-[741px]:min-h-0 max-[741px]:flex-none">
+            <div className="text-[13px] leading-relaxed wrap-anywhere text-muted">{messages.installSteps[method]}</div>
+            <InstallCode value={snippet} file={file} />
+          </section>
         </div>
-
-        <Hint className="mt-3">
-          {tab === 'html'
-            ? messages.htmlHint
-            : messages.reactHint}
-        </Hint>
       </div>
     </Modal>
   );

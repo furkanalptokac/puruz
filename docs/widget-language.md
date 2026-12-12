@@ -1,5 +1,7 @@
 # Widget settings
 
+See [Install the Pürüz widget](widget-integrations.md) for the standalone script and framework examples.
+
 Open **Project settings → Widget** or **Install widget → Customize widget**. Changes appear in a local preview. You can open and close the sample form without sending a report. On small screens, switch between **Preview** and **Edit** to try your changes.
 
 Choose **Icon and text** or **Icon only**. Select the bottom corner, pick an accent color from the swatches or enter a hex code, and choose the form theme and language. **Restore defaults** resets the draft. **Discard** returns to the last saved settings. Choose **Save** to apply your changes.
@@ -29,7 +31,7 @@ Automatic mode uses Turkish for browser languages of `tr` or tags starting with 
 
 Choose **Icon only** to show a round icon without visible text. Clearing the label alone restores the translated default. The launcher’s accessible name and the form heading use the first nonblank label in this order.
 
-1. The installation's HTML `data-button-label` or React `buttonLabel` override.
+1. The installation's HTML `data-button-label` or component `buttonLabel` override.
 2. The saved project label.
 3. The translated default for the visitor.
 
@@ -37,7 +39,7 @@ Leave both labels blank for automatic translation. The form, validation, errors 
 
 ## Deployment
 
-Deploy the API first. Flyway V4 sets existing projects to automatic language detection. V5 adds appearance defaults and preserves the saved language. V6 keeps existing launchers labeled until icon-only mode is enabled. V7 disables both kinds of error capture by default and preserves older reports. Deploy the updated dashboard and widget bundle. Sites loading the updated script from the same URL can keep their snippets. Sites hosting an older copy or using the React adapter must update their local files and rebuild. Allow the API origin in the site's connection policy.
+Deploy the API first. Flyway V4 sets existing projects to automatic language detection. V5 adds appearance defaults and preserves the saved language. V6 keeps existing launchers labeled until icon-only mode is enabled. V7 disables both kinds of error capture by default and preserves older reports. Deploy the updated dashboard and widget bundle. Sites loading the updated script from the same URL can keep their snippets. Sites hosting an older copy or using a framework adapter must update their local files and rebuild. Allow the API origin in the site's connection policy.
 
 The widget waits up to two seconds for settings. An unavailable endpoint falls back to English and the default appearance. Older language-only responses still work. The widget still attempts to submit reports through the usual ingest endpoint.
 

@@ -7,7 +7,7 @@ import { ToastRegion } from './Toast';
 const sizes = {
   confirm: 'max-w-[420px] rounded-2xl',
   default: 'max-w-[480px] rounded-2xl',
-  embed: 'max-w-[520px] rounded-2xl',
+  embed: 'h-[min(724px,calc(100dvh-32px))] max-w-[904px] rounded-2xl max-[741px]:h-dvh max-[741px]:max-h-dvh max-[741px]:w-full max-[741px]:rounded-none max-[741px]:border-0',
   project: 'h-[min(740px,calc(100dvh-32px))] max-w-[944px] rounded-2xl max-[781px]:h-dvh max-[781px]:max-h-dvh max-[781px]:w-full max-[781px]:rounded-none max-[781px]:border-0',
   account: 'h-[min(560px,calc(100dvh-32px))] max-w-[800px] rounded-2xl max-[641px]:h-dvh max-[641px]:max-h-dvh max-[641px]:w-full max-[641px]:rounded-none max-[641px]:border-0',
 };
@@ -32,7 +32,7 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  const settings = size === 'account' || size === 'project';
+  const settings = size === 'account' || size === 'project' || size === 'embed';
   const layout = settings ? 'open:grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : 'overflow-y-auto';
   const header = settings
     ? 'items-center px-5 py-3.5 max-[541px]:px-4 max-[541px]:py-3'

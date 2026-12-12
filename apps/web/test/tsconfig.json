@@ -6,5 +6,5 @@
     "rootDir": "../src",
     "outDir": "dist"
   },
-  "include": ["../src/i18n/dateTime.ts"]
+  "include": ["../src/i18n/dateTime.ts", "../src/features/projects/installation.ts"]
 }

@@ -3,10 +3,13 @@ package com.puruz.api.project;
 import com.puruz.api.auth.AuthenticatedUser;
 import com.puruz.api.project.ProjectDtos.CreateProjectRequest;
 import com.puruz.api.project.ProjectDtos.ProjectResponse;
+import com.puruz.api.project.ProjectDtos.UpdateProjectRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,5 +52,31 @@ public class ProjectController {
             @PathVariable UUID projectId
     ) {
         return projectService.getProject(currentUser.id(), projectId);
+    }
+
+    @PatchMapping("/{projectId}")
+    public ProjectResponse updateProject(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @Valid @RequestBody UpdateProjectRequest request
+    ) {
+        return projectService.updateProject(currentUser.id(), projectId, request);
+    }
+
+    @PostMapping("/{projectId}/rotate-key")
+    public ProjectResponse rotatePublicKey(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId
+    ) {
+        return projectService.rotatePublicKey(currentUser.id(), projectId);
+    }
+
+    @DeleteMapping("/{projectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProject(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId
+    ) {
+        projectService.deleteProject(currentUser.id(), projectId);
     }
 }

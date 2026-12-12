@@ -39,6 +39,7 @@ public final class AuthDtos {
             UUID id,
             String email,
             String displayName,
+            String avatarUrl,
             Instant createdAt
     ) {
         public static UserResponse from(User user) {
@@ -46,6 +47,7 @@ public final class AuthDtos {
                     user.getId(),
                     user.getEmail(),
                     user.getDisplayName(),
+                    user.getAvatarUrl(),
                     user.getCreatedAt()
             );
         }

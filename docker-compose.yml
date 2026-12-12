@@ -19,3 +19,4 @@ services:
 
 volumes:
   puruz_pgdata:
+    name: ${POSTGRES_VOLUME_NAME:-puruz_pgdata}

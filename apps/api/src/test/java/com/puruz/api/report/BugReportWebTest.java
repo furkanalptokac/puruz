@@ -6,6 +6,7 @@ import com.puruz.api.auth.JwtService;
 import com.puruz.api.auth.SecurityConfig;
 import com.puruz.api.common.GlobalExceptionHandler;
 import com.puruz.api.common.PageResponse;
+import com.puruz.api.common.RateLimitExceededException;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
 import com.puruz.api.report.BugReportDtos.IngestReportResponse;
 import org.junit.jupiter.api.Test;
@@ -24,11 +25,13 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,6 +44,9 @@ class BugReportWebTest {
 
     @MockitoBean
     private BugReportService bugReportService;
+
+    @MockitoBean
+    private IngestRateLimiter ingestRateLimiter;
 
     @MockitoBean
     private JwtService jwtService;
@@ -144,5 +150,27 @@ class BugReportWebTest {
                 .andExpect(status().isNoContent());
 
         verify(bugReportService).deleteReport(userId, projectId, reportId);
+    }
+
+    @Test
+    void ingest_returns429WithRetryAfterWhenRateLimitExceeded() throws Exception {
+        doThrow(new RateLimitExceededException("Too many requests", 42))
+                .when(ingestRateLimiter).checkAllowed(any(), eq("pk_test_123"));
+
+        String payload = """
+                {
+                  "title": "Rapid click spam",
+                  "description": "Submitting too fast from the same client.",
+                  "severity": "LOW"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/ingest")
+                        .header("X-Puruz-Key", "pk_test_123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, "42"))
+                .andExpect(jsonPath("$.title").value("Too Many Requests"));
     }
 }

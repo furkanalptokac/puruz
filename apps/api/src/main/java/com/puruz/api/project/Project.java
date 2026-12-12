@@ -73,4 +73,13 @@ public class Project {
     public String getAllowedOrigins() { return allowedOrigins; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public void updateDetails(String name, String allowedOrigins) {
+        this.name = name;
+        this.allowedOrigins = allowedOrigins;
+    }
+
+    public void rotatePublicKey(String newPublicKey) {
+        this.publicKey = newPublicKey;
+    }
 }

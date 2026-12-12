@@ -1,3 +1,7 @@
+import { ModalFooter } from '../../components/Modal';
+import { ErrorAlert, Hint, Input } from '../../components/Fields';
+import { Button } from '../../components/Button';
+import { messages, number } from '../../i18n';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { requestEmailChange } from '../../api/users';
@@ -12,7 +16,7 @@ export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string
   const storageKey = `puruz:email-resend:${userId}`;
   const [deadline, setDeadline] = useState(() => Number(sessionStorage.getItem(storageKey)) || 0);
   const [remaining, setRemaining] = useState(() => secondsLeft(deadline));
-  const countdown = `Resend in ${remaining}s`;
+  const countdown = messages.resendIn(number.format(remaining));
 
   useEffect(() => {
     if (!deadline) return;
@@ -49,49 +53,51 @@ export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string
       sessionStorage.setItem(storageKey, String(next));
       setStep('sent');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send verification email.');
+      setError(err instanceof Error ? err.message : messages.sendFailed);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="stack-form email-settings">
-      <div className="field">
-        <span className="field-hint">Current sign-in email</span>
-        <p>{currentEmail}</p>
+    <section className="flex flex-col gap-5 wrap-anywhere">
+      <div className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold">
+        <Hint>{messages.currentEmail}</Hint>
+        <p className="m-0">{currentEmail}</p>
       </div>
       {step === 'overview' && (
         <>
-          <p className="field-hint">Changing your sign-in email requires your current password and access to the new inbox.</p>
-          <button type="button" className="btn-secondary" onClick={() => setStep('edit')}>Change email</button>
+          <Hint>{messages.changeEmailHint}</Hint>
+          <Button variant="secondary" className="self-start" onClick={() => setStep('edit')}>{messages.changeEmail}</Button>
         </>
       )}
       {step !== 'overview' && (
-        <form className="stack-form settings-section" onSubmit={submit}>
+        <form className="flex flex-col gap-5 border-t border-line pt-4" onSubmit={submit}>
           {step === 'edit' ? (
-            <label className="field">New email address
-              <input type="email" autoFocus autoComplete="email" required maxLength={255} value={email}
-                disabled={busy} onChange={(event) => setEmail(event.target.value)} />
-            </label>
+            <Input
+              label={messages.newEmail}
+              settings type="email" autoFocus autoComplete="email" required maxLength={255} value={email}
+              disabled={busy} onChange={(event) => setEmail(event.target.value)}
+            />
           ) : (
             <div role="status">
-              <h3>Check your inbox</h3>
-              <p className="field-hint">We sent a verification link to {email.trim()}. It expires in 30 minutes.</p>
+              <h3 className="m-0 text-[16px]">{messages.checkInbox}</h3>
+              <Hint>{messages.sentTo(email.trim())}</Hint>
             </div>
           )}
           {(step === 'edit' || !remaining) && (
-            <label className="field">{step === 'edit' ? 'Current password' : 'Enter your password to resend'}
-              <input type="password" required autoComplete="current-password" value={password}
-                disabled={busy} onChange={(event) => setPassword(event.target.value)} />
-            </label>
+            <Input
+              label={step === 'edit' ? messages.currentPassword : messages.resendPassword}
+              settings type="password" required autoComplete="current-password" value={password}
+              disabled={busy} onChange={(event) => setPassword(event.target.value)}
+            />
           )}
           {step === 'edit' && (
-            <p className="field-hint">Your sign-in email changes after you confirm the link sent to the new address.</p>
+            <Hint>{messages.verificationHint}</Hint>
           )}
-          {error && <div className="alert-error" role="alert">{error}</div>}
-          <div className={step === 'sent' ? 'modal-footer resend-actions' : 'modal-footer'}>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => {
+          {error && <ErrorAlert>{error}</ErrorAlert>}
+          <ModalFooter settings className={step === 'sent' ? '[&>button]:w-40 [&>button]:px-2.5 [&>button]:tabular-nums max-[541px]:[&>button]:w-full' : ''}>
+            <Button variant="secondary" disabled={busy} onClick={() => {
               setPassword('');
               setError('');
               if (step === 'sent') {
@@ -100,12 +106,12 @@ export function EmailChangeForm({ currentEmail, userId }: { currentEmail: string
                 setEmail('');
                 setStep('overview');
               }
-            }}>{step === 'sent' ? 'Edit address' : 'Cancel'}</button>
-            <button type="submit" className="btn-primary"
+            }}>{step === 'sent' ? messages.editAddress : messages.cancel}</Button>
+            <Button type="submit"
               disabled={busy || remaining > 0 || !changed || !email.trim() || !password}>
-              {busy ? 'Sending…' : remaining ? countdown : step === 'sent' ? 'Resend email' : 'Send verification link'}
-            </button>
-          </div>
+              {busy ? messages.sending : remaining ? countdown : step === 'sent' ? messages.resend : messages.sendLink}
+            </Button>
+          </ModalFooter>
         </form>
       )}
     </section>

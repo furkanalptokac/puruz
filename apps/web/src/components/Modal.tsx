@@ -1,11 +1,44 @@
+import { X } from 'lucide-react';
+import { useId, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { messages } from '../i18n';
 import { ToastRegion } from './Toast';
-import { useLayoutEffect, useRef } from 'react';
-import type { ComponentPropsWithoutRef } from 'react';
 
-type Props = ComponentPropsWithoutRef<'dialog'> & { onDismiss: () => void };
+const sizes = {
+  confirm: 'max-w-[420px] rounded-2xl',
+  default: 'max-w-[480px] rounded-2xl',
+  embed: 'max-w-[520px] rounded-2xl',
+  project: 'max-w-[680px] rounded-xl',
+  account: 'h-[min(606px,calc(100dvh-32px))] max-w-[850px] rounded-xl max-[541px]:h-dvh max-[541px]:max-h-dvh max-[541px]:w-full max-[541px]:rounded-none max-[541px]:border-0',
+};
 
-export function Modal({ onDismiss, children, ...props }: Props) {
+interface ModalProps {
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  danger?: boolean;
+  size?: keyof typeof sizes;
+  busy?: boolean;
+  closeLabel?: string;
+  onDismiss: () => void;
+  children: ReactNode;
+}
+
+export function Modal({
+  title, description, icon, danger, size = 'default', busy, closeLabel = messages.closeDialog,
+  onDismiss, children,
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  const settings = size === 'account' || size === 'project';
+  const layout = settings ? 'open:grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden' : 'overflow-y-auto';
+  const header = settings
+    ? 'items-center px-6.5 py-4.5 max-[541px]:px-4 max-[541px]:py-3'
+    : 'items-start px-5.5 pt-5 pb-4';
+  const tone = danger
+    ? 'border-(--danger-border) bg-(--danger-bg) text-danger'
+    : 'border-(--accent-border) bg-(--accent-soft) text-action';
 
   useLayoutEffect(() => {
     const dialog = ref.current!;
@@ -14,17 +47,54 @@ export function Modal({ onDismiss, children, ...props }: Props) {
   }, []);
 
   return (
-    <dialog {...props} ref={ref}
-      onCancel={(event) => { event.preventDefault(); onDismiss(); }}
+    <dialog
+      ref={ref}
+      role={size === 'confirm' ? 'alertdialog' : 'dialog'}
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      className={`max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] animate-modal border border-line bg-(--surface-elevated) p-0 text-content shadow-(--shadow-modal) backdrop:bg-(--backdrop) ${sizes[size]} ${layout}`}
+      onCancel={(event) => { event.preventDefault(); if (!busy) onDismiss(); }}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
+        if (busy || event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right ||
             event.clientY < bounds.top || event.clientY > bounds.bottom) onDismiss();
       }}
     >
+      <header className={`flex justify-between gap-3.5 border-b border-line ${header}`}>
+        <div className="flex min-w-0 items-start gap-3">
+          {icon && (
+            <div aria-hidden="true" className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-[10px] border ${tone}`}>
+              {icon}
+            </div>
+          )}
+          <div className="min-w-0 wrap-anywhere">
+            <h2 id={titleId} className="m-0 text-[17px] font-bold">{title}</h2>
+            {description && <p id={descriptionId} className="m-0 mt-1 text-[13px] leading-[1.45] text-muted">{description}</p>}
+          </div>
+        </div>
+        <button type="button" aria-label={closeLabel} onClick={onDismiss} disabled={busy}
+          className="grid size-7.5 shrink-0 cursor-pointer place-items-center rounded-lg bg-transparent text-muted transition-colors enabled:hover:bg-subtle enabled:hover:text-content">
+          <X size={16} />
+        </button>
+      </header>
       {children}
       <ToastRegion />
     </dialog>
+  );
+}
+
+export const settingsBody = 'min-w-0 overflow-auto overscroll-contain px-[clamp(24px,4vw,48px)] py-7.5 max-[541px]:px-4 max-[541px]:py-5';
+
+export function ModalFooter({ children, settings, className = '' }: {
+  children: ReactNode;
+  settings?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`mt-1 flex flex-wrap items-center justify-end gap-2.5 border-t border-line ${settings ? 'pt-5' : 'pt-3'} ${className}`}>
+      {children}
+    </div>
   );
 }

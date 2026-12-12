@@ -1,3 +1,5 @@
+import { IconButton } from '../../components/Button';
+import { messages } from '../../i18n';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 
@@ -6,14 +8,12 @@ export function ThemeToggle() {
   const isDark = theme === 'dark';
 
   return (
-    <button
-      type="button"
-      className="icon-btn"
+    <IconButton
       onClick={toggleTheme}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? messages.switchLight : messages.switchDark}
+      title={isDark ? messages.switchLight : messages.switchDark}
     >
       {isDark ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
-    </button>
+    </IconButton>
   );
 }

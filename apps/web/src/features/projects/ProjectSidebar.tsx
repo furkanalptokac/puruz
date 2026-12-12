@@ -1,3 +1,6 @@
+import { Select } from '../../components/Fields';
+import { Button } from '../../components/Button';
+import { messages, number } from '../../i18n';
 import { FolderKanban, Plus } from 'lucide-react';
 import type { ProjectResponse } from '../../types/api';
 
@@ -25,64 +28,65 @@ export function ProjectSidebar({
   onRetry,
 }: ProjectSidebarProps) {
   return (
-    <aside className="sidebar">
-      <div className="sidebar-header">
-        <div className="sidebar-title-wrap">
+    <aside className="flex flex-col gap-3.5 border-r border-line bg-navigation px-4 py-6 max-[801px]:border-r-0 max-[801px]:border-b max-[801px]:px-4.5 max-[801px]:py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-1.75 text-muted">
           <FolderKanban size={14} strokeWidth={2} aria-hidden="true" />
-          <h2>Projects</h2>
-          {projects.length > 0 && <span className="sidebar-count">{projects.length}</span>}
+          <h2 className="m-0 text-[12px] tracking-[.06em] uppercase">{messages.projects}</h2>
+          {projects.length > 0 && <span className="rounded-full border border-line bg-subtle px-1.5 py-px text-[11px] font-bold text-muted">{number.format(projects.length)}</span>}
         </div>
-        <button
-          type="button"
-          className="btn-new-project"
+        <Button
+          variant="accent" small
           onClick={onOpenCreate}
-          title="Create new project"
+          title={messages.newProject}
         >
           <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-          <span>New</span>
-        </button>
+          <span>{messages.newItem}</span>
+        </Button>
       </div>
 
-      {loading && <p className="muted-state sidebar-empty">Loading projects...</p>}
+      {loading && <p className="m-0 text-[13px] text-muted">{messages.loadingProjects}</p>}
 
       {!loading && error && (
-        <div className="sidebar-error">
+        <div className="m-0 text-[13px] text-muted">
           <p>{error}</p>
-          <button type="button" className="btn-ghost-sm" onClick={onRetry}>
-            Retry
-          </button>
+          <Button variant="ghost" small onClick={onRetry}>
+            {messages.retry}
+          </Button>
         </div>
       )}
 
       {!loading && !error && projects.length === 0 && (
-        <div className="sidebar-empty-card">
-          <p className="muted-state">
-            No projects yet. Create your first project to get a widget API key.
+        <div className="rounded-[10px] border border-dashed border-line bg-subtle p-3.5 max-[801px]:hidden">
+          <p className="m-0 text-[13px] text-muted">
+            {messages.noProjects}
           </p>
         </div>
       )}
 
       {projects.length > 0 && (
-        <select className="project-picker" aria-label="Select project"
+        <Select className="min-[801px]:hidden" aria-label={messages.selectProject}
           value={selectedProjectId ?? ''} onChange={(event) => onSelect(event.target.value)}>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-        </select>
+        </Select>
       )}
-      <ul className="project-list">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0 max-[801px]:hidden">
         {projects.map((project) => {
           const isActive = project.id === selectedProjectId;
           return (
             <li key={project.id}>
               <button
                 type="button"
-                className={isActive ? 'project-item active' : 'project-item'}
+                aria-current={isActive || undefined}
+                className="group relative flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-transparent bg-transparent px-2.5 py-2.25 text-left transition-colors hover:bg-subtle aria-current:border-line aria-current:bg-(--selection)"
                 onClick={() => onSelect(project.id)}
               >
-                <span className="project-glyph" aria-hidden="true">
+                {isActive && <span aria-hidden="true" className="absolute inset-y-2 -left-px w-0.75 rounded-r-[3px] bg-link" />}
+                <span className="grid size-7.5 shrink-0 place-items-center rounded-lg border border-line bg-subtle text-[12px] font-bold text-muted transition-colors group-aria-current:bg-surface group-aria-current:text-link" aria-hidden="true">
                   {getProjectGlyph(project.name)}
                 </span>
-                <span className="project-item-text">
-                  <span className="project-name">{project.name}</span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-[13.5px] font-semibold text-content">{project.name}</span>
                 </span>
               </button>
             </li>

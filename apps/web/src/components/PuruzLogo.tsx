@@ -28,8 +28,7 @@ export function PuruzLogo({
       src={src}
       alt="Pürüz"
       height={height}
-      className={className ? `brand-logo ${className}` : 'brand-logo'}
-      style={{ height: `${height}px`, width: 'auto', display: 'block' }}
+      className={`block w-auto ${className}`}
     />
   );
 }

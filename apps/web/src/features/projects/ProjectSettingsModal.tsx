@@ -1,6 +1,9 @@
+import { Modal, settingsBody } from '../../components/Modal';
+import { ErrorAlert, Hint, Input } from '../../components/Fields';
+import { Button, IconButton } from '../../components/Button';
+import { messages } from '../../i18n';
 import { useToast } from '../../components/Toast';
-import { Modal } from '../../components/Modal';
-import { Check, Copy, KeyRound, RefreshCw, Settings, Trash2, X } from 'lucide-react';
+import { Check, Copy, KeyRound, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../api/client';
@@ -50,7 +53,6 @@ export function ProjectSettingsModal({
 
   const busy = saving || rotating || deleting;
 
-
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -62,7 +64,7 @@ export function ProjectSettingsModal({
         allowedOrigins: allowedOrigins.trim() || undefined,
       });
       onProjectUpdated(updated);
-      notify('Project settings saved.');
+      notify(messages.projectSaved);
     } catch (err) {
       if (err instanceof ApiError) {
         const firstField = Object.values(err.fieldErrors)[0];
@@ -70,7 +72,7 @@ export function ProjectSettingsModal({
       } else if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError('Could not update project.');
+        setError(messages.projectFailed);
       }
     } finally {
       setSaving(false);
@@ -84,10 +86,10 @@ export function ProjectSettingsModal({
       const updated = await rotateProjectKey(project.id);
       onProjectUpdated(updated);
       setConfirmRotateOpen(false);
-      notify('Public key rotated. Update your embedded widget with the new key.');
+      notify(messages.rotated);
     } catch (err) {
       setConfirmRotateOpen(false);
-      setError(err instanceof Error ? err.message : 'Could not rotate public key.');
+      setError(err instanceof Error ? err.message : messages.rotationFailed);
     } finally {
       setRotating(false);
     }
@@ -98,13 +100,13 @@ export function ProjectSettingsModal({
     setError(null);
     try {
       await deleteProject(project.id);
-      notify('Project deleted.');
+      notify(messages.projectDeleted);
       setConfirmDeleteOpen(false);
       onProjectDeleted(project.id);
       onClose();
     } catch (err) {
       setConfirmDeleteOpen(false);
-      setError(err instanceof Error ? err.message : 'Could not delete project.');
+      setError(err instanceof Error ? err.message : messages.deleteProjectFailed);
     } finally {
       setDeleting(false);
     }
@@ -113,7 +115,7 @@ export function ProjectSettingsModal({
   async function handleCopyKey() {
     try {
       await navigator.clipboard.writeText(project.publicKey);
-      notify('Public key copied.');
+      notify(messages.keyCopied);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -124,143 +126,106 @@ export function ProjectSettingsModal({
   return (
     <>
       <Modal
-        onDismiss={() => { if (!busy) onClose(); }}
-        className="modal-dialog project-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="project-settings-title"
-        >
-          <div className="modal-header">
-            <div className="modal-title-group">
-              <div className="modal-icon" aria-hidden="true">
-                <Settings size={18} strokeWidth={2} />
-              </div>
+        size="project"
+        title={messages.projectSettings}
+        description={project.name}
+        icon={<Settings size={18} />}
+        busy={busy}
+        closeLabel={messages.closeProjectSettings}
+        onDismiss={onClose}
+      >
+        <div className={`${settingsBody} flex flex-col gap-5`}>
+          <form className="flex flex-col gap-5" onSubmit={handleSave} noValidate>
+            <Input
+              label={messages.projectName}
+              settings
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              minLength={2}
+              maxLength={120}
+              required
+            />
+
+            <Input
+              label={messages.origins}
+              hint={messages.restrictOrigins}
+              settings
+              type="text"
+              value={allowedOrigins}
+              onChange={(e) => setAllowedOrigins(e.target.value)}
+              placeholder="https://app.example.com, https://example.com"
+              maxLength={1000}
+            />
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                small
+                disabled={busy || name.trim().length < 2}
+              >
+                {saving ? messages.saving : messages.saveSettings}
+              </Button>
+            </div>
+          </form>
+
+          <div className="flex flex-col gap-3.5 border-t border-line pt-5.5">
+            <div className="flex items-center gap-1.75 text-[13px] font-semibold text-content">
+              <KeyRound size={15} strokeWidth={2} aria-hidden="true" />
+              <span>{messages.publicKey}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2.5 rounded-[9px] border border-line bg-subtle py-2 pr-2.5 pl-3">
+              <code className="overflow-x-auto font-mono text-[12px] text-content">{project.publicKey}</code>
+              <IconButton
+                small
+                onClick={() => void handleCopyKey()}
+                title={copied ? messages.copied : messages.copyKey}
+                aria-label={messages.copyPublicKey}
+              >
+                {copied ? <Check size={14} strokeWidth={2.2} /> : <Copy size={14} strokeWidth={2} />}
+              </IconButton>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-center justify-between gap-3.5 max-[481px]:grid-cols-1 max-[481px]:justify-items-start">
+              <Hint>{messages.rotateHint}</Hint>
+              <Button
+                variant="secondary"
+                onClick={() => setConfirmRotateOpen(true)}
+                disabled={busy}
+              >
+                <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+                <span>{messages.rotate}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-(--danger-border) p-4.5">
+            <div className="grid grid-cols-[minmax(0,1fr)_max-content] items-center justify-between gap-3.5 max-[481px]:grid-cols-1 max-[481px]:justify-items-start">
               <div>
-                <h2 id="project-settings-title" className="modal-title">
-                  Project settings
-                </h2>
-                <p className="modal-subtitle">
-                  {project.name}
-                </p>
+                <strong className="text-[13px] text-danger">{messages.deleteProject}</strong>
+                <Hint className="m-0 mt-0.5">
+                  {messages.deleteHint}
+                </Hint>
               </div>
+              <Button
+                variant="danger"
+                onClick={() => setConfirmDeleteOpen(true)}
+                disabled={busy}
+              >
+                <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
+                <span>{messages.remove}</span>
+              </Button>
             </div>
-            <button
-              type="button"
-              className="modal-close-btn"
-              onClick={onClose}
-              disabled={busy}
-              aria-label="Close project settings"
-            >
-              <X size={16} strokeWidth={2} />
-            </button>
           </div>
 
-          <div className="modal-body stack-form">
-            <form className="stack-form" onSubmit={handleSave} noValidate>
-              <label className="field">
-                <span>Project name</span>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  minLength={2}
-                  maxLength={120}
-                  required
-                />
-              </label>
-
-              <label className="field">
-                <span>Allowed origins</span>
-                <input
-                  type="text"
-                  value={allowedOrigins}
-                  onChange={(e) => setAllowedOrigins(e.target.value)}
-                  placeholder="https://app.example.com, https://example.com"
-                  maxLength={1000}
-                />
-                <span className="field-hint">
-                  Restrict which websites can submit bug reports with this project key. Leave blank
-                  to allow any origin.
-                </span>
-              </label>
-
-              <div className="settings-inline-actions">
-                <button
-                  type="submit"
-                  className="btn-primary btn-sm"
-                  disabled={busy || name.trim().length < 2}
-                >
-                  {saving ? 'Saving...' : 'Save settings'}
-                </button>
-              </div>
-            </form>
-
-            <div className="settings-section">
-              <div className="settings-section-head">
-                <KeyRound size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Public API key</span>
-              </div>
-              <div className="key-box">
-                <code>{project.publicKey}</code>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-sm"
-                  onClick={() => void handleCopyKey()}
-                  title={copied ? 'Copied' : 'Copy key'}
-                  aria-label="Copy public key"
-                >
-                  {copied ? <Check size={14} strokeWidth={2.2} /> : <Copy size={14} strokeWidth={2} />}
-                </button>
-              </div>
-              <div className="settings-row-split">
-                <span className="field-hint">
-                  Rotating the key revokes the current one. Update your widget after rotation.
-                </span>
-                <button
-                  type="button"
-                  className="btn-secondary btn-icon-inline"
-                  onClick={() => setConfirmRotateOpen(true)}
-                  disabled={busy}
-                >
-                  <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
-                  <span>Rotate key</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="settings-section settings-section-danger">
-              <div className="settings-row-split">
-                <div>
-                  <strong className="danger-heading">Delete project</strong>
-                  <p className="field-hint" style={{ margin: '2px 0 0' }}>
-                    Permanently deletes this project and all of its bug reports.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-danger btn-icon-inline"
-                  onClick={() => setConfirmDeleteOpen(true)}
-                  disabled={busy}
-                >
-                  <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
-                  <span>Delete</span>
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="alert-error" role="alert">
-                {error}
-              </div>
-            )}
-          </div>
-        </Modal>
+          {error && <ErrorAlert>{error}</ErrorAlert>}
+        </div>
+      </Modal>
 
       <ConfirmModal
         open={confirmRotateOpen}
-        title="Rotate public key?"
-        description="A new pk_... key will be generated immediately. Existing widgets using the old key will stop working until updated."
-        confirmLabel="Rotate key"
+        title={messages.rotateTitle}
+        description={messages.rotateWarning}
+        confirmLabel={messages.rotate}
         tone="primary"
         busy={rotating}
         onConfirm={handleRotateKey}
@@ -269,9 +234,9 @@ export function ProjectSettingsModal({
 
       <ConfirmModal
         open={confirmDeleteOpen}
-        title={`Delete "${project.name}"?`}
-        description="This permanently deletes the project and all bug reports collected under it. This action cannot be undone."
-        confirmLabel="Delete project"
+        title={messages.deleteProjectTitle(project.name)}
+        description={messages.deleteWarning}
+        confirmLabel={messages.deleteProject}
         tone="danger"
         busy={deleting}
         onConfirm={handleDelete}

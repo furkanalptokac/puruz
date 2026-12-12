@@ -15,20 +15,24 @@ function getInitials(name: string): string {
 }
 
 export function UserAvatar({ name, avatarUrl, size = 'sm' }: UserAvatarProps) {
-  const sizeClass = `user-avatar user-avatar-${size}`;
+  const sizeClass = {
+    sm: 'size-7 text-[11px]',
+    md: 'size-10 text-[14px]',
+    lg: 'size-16 text-[20px]',
+  }[size];
 
   if (avatarUrl) {
     return (
       <img
         src={avatarUrl}
         alt={name}
-        className={`${sizeClass} user-avatar-img`}
+        className={`${sizeClass} shrink-0 rounded-full border border-line bg-subtle object-cover`}
       />
     );
   }
 
   return (
-    <span className={sizeClass} aria-hidden="true">
+    <span className={`${sizeClass} inline-grid shrink-0 place-items-center rounded-full bg-(--ink) font-bold tracking-[.02em] text-(--paper) select-none`} aria-hidden="true">
       {getInitials(name)}
     </span>
   );

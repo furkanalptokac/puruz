@@ -1,5 +1,8 @@
-import { Modal } from '../../components/Modal';
-import { FolderPlus, X } from 'lucide-react';
+import { Modal, ModalFooter } from '../../components/Modal';
+import { ErrorAlert, Input } from '../../components/Fields';
+import { Button } from '../../components/Button';
+import { messages } from '../../i18n';
+import { FolderPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../api/client';
@@ -17,7 +20,6 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-
   useEffect(() => {
     if (!open) return;
 
@@ -29,7 +31,6 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
   }, [open]);
 
   if (!open) return null;
-
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,7 +48,7 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
       } else if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage('Could not create project. Please try again.');
+        setErrorMessage(messages.createFailed);
       }
     } finally {
       setSubmitting(false);
@@ -56,102 +57,55 @@ export function CreateProjectModal({ open, onClose, onCreate }: CreateProjectMod
 
   return (
     <Modal
-        onDismiss={() => { if (!submitting) onClose(); }}
-        className="modal-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-project-title"
-        aria-describedby="create-project-subtitle"
-      >
-        <div className="modal-header">
-          <div className="modal-title-group">
-            <div className="modal-icon" aria-hidden="true">
-              <FolderPlus size={18} strokeWidth={2} />
-            </div>
-            <div>
-              <h2 id="create-project-title" className="modal-title">
-                Create new project
-              </h2>
-              <p id="create-project-subtitle" className="modal-subtitle">
-                Generate a dedicated public API key (<code className="inline-code">pk_…</code>) to
-                collect bug reports from your site.
-              </p>
-            </div>
-          </div>
+      title={messages.newProject}
+      description={messages.projectHint}
+      icon={<FolderPlus size={18} />}
+      busy={submitting}
+      onDismiss={onClose}
+    >
+      <form className="flex flex-col gap-3.5 px-5.5 pt-5 pb-5.5" onSubmit={handleSubmit} noValidate>
+        <Input
+          label={<>{messages.projectName} <span className="text-action">*</span></>}
+          hint={messages.projectNameHint}
+          error={fieldErrors.name}
+          autoFocus
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={messages.projectExample}
+          maxLength={120}
+          required
+        />
 
-          <button
-            type="button"
-            className="modal-close-btn"
+        <Input
+          label={messages.optionalOrigins}
+          hint={messages.originsHint}
+          error={fieldErrors.allowedOrigins}
+          type="text"
+          value={allowedOrigins}
+          onChange={(e) => setAllowedOrigins(e.target.value)}
+          placeholder="https://app.example.com, https://example.com"
+          maxLength={1000}
+        />
+
+        {errorMessage && <ErrorAlert>{errorMessage}</ErrorAlert>}
+
+        <ModalFooter>
+          <Button
+            variant="secondary"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close dialog"
           >
-            <X size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </div>
-
-        <form className="modal-body stack-form" onSubmit={handleSubmit} noValidate>
-          <label className="field">
-            <span>
-              Project name <span className="required-mark">*</span>
-            </span>
-            <input
-              autoFocus
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Storefront Web, Marketing Site"
-              maxLength={120}
-              required
-            />
-            <span className="field-hint">
-              Shown in your sidebar and used to group incoming bug reports.
-            </span>
-            {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
-          </label>
-
-          <label className="field">
-            <span>Allowed origins (optional)</span>
-            <input
-              type="text"
-              value={allowedOrigins}
-              onChange={(e) => setAllowedOrigins(e.target.value)}
-              placeholder="https://app.example.com, https://example.com"
-              maxLength={1000}
-            />
-            <span className="field-hint">
-              Comma-separated list of website origins allowed to submit reports. Leave blank to
-              allow any origin during local development.
-            </span>
-            {fieldErrors.allowedOrigins && (
-              <span className="field-error">{fieldErrors.allowedOrigins}</span>
-            )}
-          </label>
-
-          {errorMessage && (
-            <div className="alert-error" role="alert">
-              {errorMessage}
-            </div>
-          )}
-
-          <div className="modal-footer">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onClose}
-              disabled={submitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={submitting || name.trim().length < 2}
-            >
-              {submitting ? 'Creating project...' : 'Create project'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+            {messages.cancel}
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting || name.trim().length < 2}
+          >
+            {submitting ? messages.creatingProject : messages.createProject}
+          </Button>
+        </ModalFooter>
+      </form>
+    </Modal>
   );
 }

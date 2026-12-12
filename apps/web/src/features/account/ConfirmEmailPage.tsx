@@ -1,3 +1,6 @@
+import { ErrorAlert } from '../../components/Fields';
+import { Button } from '../../components/Button';
+import { messages } from '../../i18n';
 import { useState } from 'react';
 import { confirmEmailChange } from '../../api/users';
 import { PuruzLogo } from '../../components/PuruzLogo';
@@ -15,20 +18,26 @@ export function ConfirmEmailPage({ token }: { token: string }) {
       window.history.replaceState(null, '', window.location.pathname);
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Email confirmation failed.');
+      setError(err instanceof Error ? err.message : messages.confirmationFailed);
     } finally {
       setBusy(false);
     }
   }
 
-  return <main className="auth-split"><section className="auth-card stack-form">
-    <PuruzLogo height={30} />
-    <h1>{done ? 'Email address updated' : 'Confirm email change'}</h1>
-    <p>{done ? 'You can now sign in with your new email address.' : 'Use this email address for future sign-ins to Pürüz?'}</p>
-    {error && <div className="alert-error" role="alert">{error}</div>}
-    {!done && <button className="btn-primary" disabled={busy} onClick={() => void confirm()}>
-      {busy ? 'Confirming…' : 'Confirm email address'}
-    </button>}
-    <a href="./">Return to Pürüz</a>
-  </section></main>;
+  return (
+    <main className="grid min-h-dvh place-items-center bg-canvas px-4.5 py-19">
+      <section className="flex w-full max-w-[410px] flex-col gap-3.5 border-t-3 border-action bg-surface p-[clamp(24px,5vw,40px)]">
+        <PuruzLogo height={30} />
+        <h1>{done ? messages.emailUpdated : messages.confirmChange}</h1>
+        <p>{done ? messages.emailUpdatedHint : messages.confirmChangeHint}</p>
+        {error && <ErrorAlert>{error}</ErrorAlert>}
+        {!done && (
+          <Button disabled={busy} onClick={() => void confirm()}>
+            {busy ? messages.confirming : messages.confirmEmail}
+          </Button>
+        )}
+        <a href="./" className="text-link">{messages.returnHome}</a>
+      </section>
+    </main>
+  );
 }

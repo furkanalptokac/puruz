@@ -14,8 +14,17 @@ export function useToast() {
 export function ToastRegion() {
   const message = useContext(MessageContext);
   return (
-    <div className="toast-region" role="status" aria-atomic="true">
-      {message && <div className="toast"><CheckCircle2 size={17} aria-hidden="true" />{message.text}</div>}
+    <div
+      className="pointer-events-none fixed right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 max-w-[min(360px,calc(100vw-32px))] [body:has(dialog[open])_#root>&]:hidden"
+      role="status"
+      aria-atomic="true"
+    >
+      {message && (
+        <div className="flex items-center gap-2.5 rounded-lg border border-(--border-hover) bg-(--surface-elevated) px-4 py-3 text-[14px] text-content shadow-(--shadow-card)">
+          <CheckCircle2 className="flex-none text-(--success)" size={17} aria-hidden="true" />
+          {message.text}
+        </div>
+      )}
     </div>
   );
 }

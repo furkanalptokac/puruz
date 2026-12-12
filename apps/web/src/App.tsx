@@ -1,3 +1,5 @@
+import { Button, IconButton } from './components/Button';
+import { messages } from './i18n';
 import { ConfirmEmailPage } from './features/account/ConfirmEmailPage';
 import { ToastProvider, useToast } from './components/Toast';
 import { LogOut, Plus } from 'lucide-react';
@@ -38,7 +40,7 @@ function DashboardShell() {
         return items[0]?.id ?? null;
       });
     } catch (err) {
-      setProjectsError(err instanceof Error ? err.message : 'Failed to load projects.');
+      setProjectsError(err instanceof Error ? err.message : messages.projectsFailed);
     } finally {
       setLoadingProjects(false);
     }
@@ -55,7 +57,7 @@ function DashboardShell() {
     });
     setProjects((prev) => [created, ...prev]);
     setSelectedProjectId(created.id);
-    notify('Project created.');
+    notify(messages.projectCreated);
   }
 
   function handleProjectUpdated(updated: ProjectResponse) {
@@ -75,37 +77,37 @@ function DashboardShell() {
   const selectedProject = projects.find((p) => p.id === selectedProjectId) ?? null;
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-brand">
+    <div className="flex min-h-screen flex-col">
+      <header className="flex h-15 items-center justify-between border-b border-line bg-surface px-5.5 max-[801px]:px-4">
+        <div className="flex items-center">
           <PuruzLogo height={26} />
         </div>
-        <div className="topbar-user">
+        <div className="flex items-center gap-2.5">
           {user && (
             <button
               type="button"
-              className="profile-trigger"
+              className="inline-flex cursor-pointer items-center gap-2.25 rounded-full border border-line bg-subtle py-1 pr-3 pl-1.25 text-[13px] font-semibold text-content transition-colors hover:border-(--accent-border) hover:bg-(--accent-soft) max-[801px]:px-1"
               onClick={() => setAccountModalOpen(true)}
-              title="Account settings"
+              aria-label={messages.accountSettings}
+              title={messages.accountSettings}
             >
               <UserAvatar name={user.displayName} avatarUrl={user.avatarUrl} size="sm" />
-              <span className="profile-trigger-name">{user.displayName}</span>
+              <span className="max-w-45 truncate max-[801px]:hidden">{user.displayName}</span>
             </button>
           )}
           <ThemeToggle />
-          <button
-            type="button"
-            className="icon-btn icon-btn-danger"
+          <IconButton
+            danger
             onClick={() => setLogoutConfirmOpen(true)}
-            aria-label="Sign out"
-            title="Sign out"
+            aria-label={messages.signOut}
+            title={messages.signOut}
           >
             <LogOut size={16} strokeWidth={2} />
-          </button>
+          </IconButton>
         </div>
       </header>
 
-      <div className="workspace-layout">
+      <div className="grid min-h-[calc(100vh-60px)] flex-1 grid-cols-[244px_minmax(0,1fr)] max-[801px]:block">
         <ProjectSidebar
           projects={projects}
           selectedProjectId={selectedProjectId}
@@ -116,7 +118,7 @@ function DashboardShell() {
           onRetry={() => void loadProjects()}
         />
 
-        <main className="main-content">
+        <main className="min-w-0 p-[clamp(22px,4vw,60px)] max-[1051px]:p-6 max-[801px]:px-4">
           {selectedProject ? (
             <ReportBoard
               key={selectedProject.id}
@@ -125,22 +127,20 @@ function DashboardShell() {
               onProjectDeleted={handleProjectDeleted}
             />
           ) : loadingProjects || projectsError ? (
-            <p className="muted-state">{loadingProjects ? 'Loading workspace…' : 'Projects are unavailable. Retry from the project menu.'}</p>
+            <p className="m-0 text-[13px] text-muted">{loadingProjects ? messages.loadingWorkspace : messages.projectsUnavailable}</p>
           ) : (
-            <div className="state-box welcome-box">
-              <h2>Welcome to Pürüz</h2>
-              <p>
-                Create a project to generate a public API key and start collecting bug reports from
-                any website.
+            <div className="mx-auto my-6 max-w-[560px] rounded-[14px] border border-line bg-surface px-6 py-[clamp(48px,10vh,112px)] text-center text-muted">
+              <h2 className="m-0 mb-2 text-content">{messages.welcome}</h2>
+              <p className="mx-auto my-0 max-w-[440px] text-[14px] leading-[1.55]">
+                {messages.welcomeHint}
               </p>
-              <button
-                type="button"
-                className="btn-primary welcome-cta"
+              <Button
+                className="mt-4"
                 onClick={() => setCreateModalOpen(true)}
               >
                 <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                <span>Create your first project</span>
-              </button>
+                <span>{messages.firstProject}</span>
+              </Button>
             </div>
           )}
         </main>
@@ -163,14 +163,14 @@ function DashboardShell() {
 
       <ConfirmModal
         open={logoutConfirmOpen}
-        title="Sign out of Pürüz?"
-        description="You will need to enter your email and password again to access your projects."
-        confirmLabel="Sign out"
+        title={messages.signOutTitle}
+        description={messages.signOutHint}
+        confirmLabel={messages.signOut}
         tone="danger"
         onConfirm={() => {
           setLogoutConfirmOpen(false);
           logout();
-          notify('Signed out.');
+          notify(messages.signedOut);
         }}
         onCancel={() => setLogoutConfirmOpen(false)}
       />
@@ -186,8 +186,8 @@ function AppContent() {
 
   if (loading) {
     return (
-      <div className="auth-shell">
-        <p className="muted-state">Restoring session...</p>
+      <div className="grid min-h-screen place-items-center p-6">
+        <p className="m-0 text-[13px] text-muted">{messages.restoring}</p>
       </div>
     );
   }

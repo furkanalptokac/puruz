@@ -43,6 +43,7 @@ const WIDGET_STYLES = `
 
 .pp-launcher {
   display: inline-flex;
+  max-width: calc(100vw - 32px);
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
@@ -56,6 +57,12 @@ const WIDGET_STYLES = `
   cursor: pointer;
   box-shadow: var(--shadow-card);
   transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.pp-launcher-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .pp-launcher:hover {
@@ -98,6 +105,7 @@ const WIDGET_STYLES = `
 }
 
 .pp-title {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 18px;
   letter-spacing: -.03em;
@@ -254,11 +262,12 @@ export function init(config: PuruzWidgetConfig): void {
     style.textContent = palette + WIDGET_STYLES;
 
     const wrapper = document.createElement('div');
+    const label = escapeHtml(config.buttonLabel?.trim() || 'Report a bug');
     wrapper.style.cssText = 'display:grid;justify-items:end';
     wrapper.innerHTML = `
-      <div class="pp-panel" role="dialog" aria-label="Report a bug">
+      <div class="pp-panel" role="dialog" aria-labelledby="pp-dialog-title">
         <div class="pp-header">
-          <h3 class="pp-title">Report a bug</h3>
+          <h3 class="pp-title" id="pp-dialog-title">${label}</h3>
           <button type="button" class="pp-close" aria-label="Close">&times;</button>
         </div>
         <div class="pp-body">
@@ -295,7 +304,7 @@ export function init(config: PuruzWidgetConfig): void {
         <span class="pp-brand-icon" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="18" height="18"><path d="M9 39h14l8-17 9 23 6-12h9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><circle cx="23" cy="14" r="3.3"/><circle cx="39" cy="14" r="3.3"/></g></svg>
         </span>
-        <span>${escapeHtml(config.buttonLabel || 'Report a bug')}</span>
+        <span class="pp-launcher-label">${label}</span>
       </button>
     `;
 

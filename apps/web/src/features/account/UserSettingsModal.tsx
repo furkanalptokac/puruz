@@ -1,8 +1,11 @@
+import { Modal, ModalFooter, settingsBody } from '../../components/Modal';
+import { ErrorAlert, Hint, Input } from '../../components/Fields';
+import { Button, IconButton } from '../../components/Button';
+import { longDate, messages } from '../../i18n';
 import { useTheme } from '../theme/ThemeContext';
 import { EmailChangeForm } from './EmailChangeForm';
 import { useToast } from '../../components/Toast';
-import { Modal } from '../../components/Modal';
-import { Camera, KeyRound, Mail, Monitor, Trash2, User as UserIcon, X } from 'lucide-react';
+import { Camera, KeyRound, Mail, Monitor, Trash2, User as UserIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { ApiError } from '../../api/client';
@@ -18,20 +21,20 @@ interface UserSettingsModalProps {
 }
 
 const sections = [
-  { id: 'profile', label: 'Profile', icon: UserIcon },
-  { id: 'email', label: 'Email', icon: Mail },
-  { id: 'security', label: 'Password', icon: KeyRound },
-  { id: 'appearance', label: 'Appearance', icon: Monitor },
+  { id: 'profile', label: messages.profile, icon: UserIcon },
+  { id: 'email', label: messages.email, icon: Mail },
+  { id: 'security', label: messages.password, icon: KeyRound },
+  { id: 'appearance', label: messages.appearance, icon: Monitor },
 ] as const;
 type SettingsTab = typeof sections[number]['id'];
 
 function resizeImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.onerror = () => reject(new Error(messages.readFailed));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('Selected file is not a valid image.'));
+      img.onerror = () => reject(new Error(messages.invalidImage));
       img.onload = () => {
         const size = 160;
         const canvas = document.createElement('canvas');
@@ -39,7 +42,7 @@ function resizeImageToDataUrl(file: File): Promise<string> {
         canvas.height = size;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('Canvas is unavailable in this browser.'));
+          reject(new Error(messages.canvasUnavailable));
           return;
         }
         const minSide = Math.min(img.width, img.height);
@@ -96,7 +99,6 @@ export function UserSettingsModal({
 
   if (!open) return null;
 
-
   async function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -105,11 +107,11 @@ export function UserSettingsModal({
     setProfileError(null);
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setProfileError('Please choose a PNG, JPEG, or WebP image.');
+      setProfileError(messages.imageType);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setProfileError('Image must be smaller than 5 MB.');
+      setProfileError(messages.imageSize);
       return;
     }
 
@@ -117,7 +119,7 @@ export function UserSettingsModal({
       const dataUrl = await resizeImageToDataUrl(file);
       setAvatarUrl(dataUrl);
     } catch (err) {
-      setProfileError(err instanceof Error ? err.message : 'Could not process image.');
+      setProfileError(err instanceof Error ? err.message : messages.imageFailed);
     }
   }
 
@@ -132,7 +134,7 @@ export function UserSettingsModal({
         avatarUrl: avatarUrl.trim() || null,
       });
       onUserUpdated(updated);
-      notify('Profile updated.');
+      notify(messages.profileUpdated);
     } catch (err) {
       if (err instanceof ApiError) {
         const firstField = Object.values(err.fieldErrors)[0];
@@ -140,7 +142,7 @@ export function UserSettingsModal({
       } else if (err instanceof Error) {
         setProfileError(err.message);
       } else {
-        setProfileError('Failed to update profile.');
+        setProfileError(messages.profileFailed);
       }
     } finally {
       setProfileSaving(false);
@@ -152,7 +154,7 @@ export function UserSettingsModal({
     setPasswordError(null);
 
     if (newPassword !== confirmPassword) {
-      setPasswordError('New passwords do not match.');
+      setPasswordError(messages.passwordMismatch);
       return;
     }
 
@@ -162,7 +164,7 @@ export function UserSettingsModal({
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      notify('Password updated successfully.');
+      notify(messages.passwordUpdated);
     } catch (err) {
       if (err instanceof ApiError) {
         const firstField = Object.values(err.fieldErrors)[0];
@@ -170,7 +172,7 @@ export function UserSettingsModal({
       } else if (err instanceof Error) {
         setPasswordError(err.message);
       } else {
-        setPasswordError('Failed to update password.');
+        setPasswordError(messages.passwordFailed);
       }
     } finally {
       setPasswordSaving(false);
@@ -183,183 +185,159 @@ export function UserSettingsModal({
 
   return (
     <Modal
-        onDismiss={() => { if (!busy) onClose(); }}
-        className="modal-dialog account-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="user-settings-title"
-      >
-        <div className="modal-header">
-          <h2 id="user-settings-title" className="modal-title">Account settings</h2>
-          <button
-            type="button"
-            className="modal-close-btn"
-            onClick={onClose}
-            disabled={busy}
-            aria-label="Close settings"
-          >
-            <X size={16} strokeWidth={2} />
-          </button>
+      size="account"
+      title={messages.accountSettings}
+      busy={busy}
+      closeLabel={messages.closeSettings}
+      onDismiss={onClose}
+    >
+      <div className="grid min-h-0 grid-cols-[210px_minmax(0,1fr)] max-[701px]:grid-cols-[150px_minmax(0,1fr)] max-[541px]:grid-cols-[86px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-1 overflow-y-auto border-r border-line bg-navigation px-3.5 py-6 max-[701px]:px-2 max-[701px]:py-3.5 max-[541px]:px-1" role="tablist" aria-label={messages.settingsSections} aria-orientation="vertical">
+          {sections.map(({ id, label, icon: Icon }, index) => (
+            <button
+              className="flex cursor-pointer items-center gap-2.75 rounded-md bg-transparent p-3 text-[14px] text-muted hover:text-content aria-selected:bg-surface aria-selected:font-semibold aria-selected:text-content aria-selected:shadow-(--shadow-card) aria-selected:[&_svg]:text-link max-[701px]:gap-1.5 max-[701px]:px-1.5 max-[701px]:py-2.5 max-[541px]:flex-col max-[541px]:px-0 max-[541px]:text-[12px]"
+              key={id} id={`account-tab-${id}`} role="tab" type="button"
+              disabled={busy} aria-selected={tab === id} aria-controls="account-panel" tabIndex={tab === id ? 0 : -1}
+              onClick={() => setTab(id)}
+              onKeyDown={(event) => {
+                const targets: Record<string, number> = {
+                  ArrowDown: (index + 1) % sections.length,
+                  ArrowUp: (index + sections.length - 1) % sections.length,
+                  Home: 0, End: sections.length - 1,
+                };
+                const next = sections[targets[event.key]];
+                if (!next) return;
+                event.preventDefault();
+                setTab(next.id);
+                document.getElementById(`account-tab-${next.id}`)?.focus();
+              }}>
+              <Icon size={16} aria-hidden="true" />{label}
+            </button>
+          ))}
         </div>
-
-        <div className="account-layout">
-          <div className="account-nav" role="tablist" aria-label="Account settings sections" aria-orientation="vertical">
-            {sections.map(({ id, label, icon: Icon }, index) => (
-              <button key={id} id={`account-tab-${id}`} role="tab" type="button"
-                disabled={busy} aria-selected={tab === id} aria-controls="account-panel" tabIndex={tab === id ? 0 : -1}
-                onClick={() => setTab(id)}
-                onKeyDown={(event) => {
-                  const targets: Record<string, number> = {
-                    ArrowDown: (index + 1) % sections.length,
-                    ArrowUp: (index + sections.length - 1) % sections.length,
-                    Home: 0, End: sections.length - 1,
-                  };
-                  const next = sections[targets[event.key]];
-                  if (!next) return;
-                  event.preventDefault();
-                  setTab(next.id);
-                  document.getElementById(`account-tab-${next.id}`)?.focus();
-                }}>
-                <Icon size={16} aria-hidden="true" />{label}
-              </button>
-            ))}
-          </div>
-          <div className="modal-body" role="tabpanel" id="account-panel" aria-labelledby={`account-tab-${tab}`}>
-            <h3 className="account-heading">{section.label}</h3>
+        <div className={settingsBody} role="tabpanel" id="account-panel" aria-labelledby={`account-tab-${tab}`}>
+          <h3 className="m-0 mb-6 text-[23px] tracking-[-.035em] max-[541px]:mb-4.5 max-[541px]:text-[20px]">{section.label}</h3>
           {tab === 'profile' ? (
-            <form className="stack-form" onSubmit={handleProfileSubmit} noValidate>
-              <div className="photo-row">
-                <button type="button" className="photo-picker" aria-label="Choose profile photo"
-                  aria-describedby="photo-formats" title="Choose profile photo" onClick={() => fileInputRef.current?.click()}>
+            <form className="flex flex-col gap-5" onSubmit={handleProfileSubmit} noValidate>
+              <div className="flex items-center gap-4.5 max-[701px]:flex-wrap max-[701px]:gap-3">
+                <button type="button" className="relative inline-flex flex-none cursor-pointer rounded-full border-0 bg-transparent p-0" aria-label={messages.choosePhoto}
+                  aria-describedby="photo-formats" title={messages.choosePhoto} onClick={() => fileInputRef.current?.click()}>
                   <UserAvatar name={displayName || user.displayName} avatarUrl={avatarUrl || null} size="lg" />
-                  <Camera size={16} className="photo-picker-icon" aria-hidden="true" />
+                  <Camera size={16} className="absolute right-0 bottom-0 box-content rounded-full border border-line bg-surface p-0.5 text-content" aria-hidden="true" />
                 </button>
-                <div className="field">
-                  <span>Profile photo</span>
-                  <span className="field-hint" id="photo-formats">PNG, JPG or WebP up to 5 MB</span>
+                <div className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold max-[541px]:min-w-21 max-[541px]:flex-1">
+                  <span>{messages.photo}</span>
+                  <Hint id="photo-formats">{messages.photoFormats}</Hint>
                 </div>
                 {avatarUrl && (
-                  <button type="button" className="icon-btn icon-btn-sm icon-btn-danger"
-                    aria-label="Remove profile photo" title="Remove profile photo" onClick={() => setAvatarUrl('')}>
+                  <IconButton small danger className="ml-auto"
+                    aria-label={messages.removePhoto} title={messages.removePhoto} onClick={() => setAvatarUrl('')}>
                     <Trash2 size={14} aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 )}
                 <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
                   onChange={(event) => void handleFileSelect(event)} />
               </div>
 
-              <label className="field">
-                <span>Display name</span>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  minLength={2}
-                  maxLength={120}
-                  required
-                />
-              </label>
+              <Input
+                label={messages.displayName}
+                settings
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                minLength={2}
+                maxLength={120}
+                required
+              />
 
-
-              <dl className="profile-summary">
-                <div><dt>Sign-in email</dt><dd>{user.email}</dd></div>
-                <div><dt>Member since</dt><dd>{new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</dd></div>
+              <dl className="m-0 grid gap-3.5 text-[14px] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:wrap-anywhere">
+                <div className="grid grid-cols-[124px_1fr] gap-1.5 max-[701px]:grid-cols-1"><dt>{messages.signInEmail}</dt><dd>{user.email}</dd></div>
+                <div className="grid grid-cols-[124px_1fr] gap-1.5 max-[701px]:grid-cols-1"><dt>{messages.memberSince}</dt><dd>{longDate.format(new Date(user.createdAt))}</dd></div>
               </dl>
-              {profileError && (
-                <div className="alert-error" role="alert">
-                  {profileError}
-                </div>
-              )}
+              {profileError && <ErrorAlert>{profileError}</ErrorAlert>}
 
-              <div className="modal-footer">
-                <button
+              <ModalFooter settings>
+                <Button
                   type="submit"
-                  className="btn-primary"
                   disabled={busy || !profileChanged || displayName.trim().length < 2}
                 >
-                  {profileSaving ? 'Saving...' : 'Save changes'}
-                </button>
-              </div>
+                  {profileSaving ? messages.saving : messages.saveChanges}
+                </Button>
+              </ModalFooter>
             </form>
           ) : tab === 'security' ? (
-            <form className="stack-form" onSubmit={handlePasswordSubmit} noValidate>
-              <label className="field">
-                <span>Current password</span>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
+            <form className="flex flex-col gap-5" onSubmit={handlePasswordSubmit} noValidate>
+              <Input
+                label={messages.currentPassword}
+                settings
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
 
-              <label className="field">
-                <span>New password</span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-              </label>
+              <Input
+                label={messages.newPassword}
+                settings
+                type={showPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder={messages.passwordHint}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
 
-              <label className="field">
-                <span>Confirm new password</span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
+              <Input
+                label={messages.repeatPassword}
+                settings
+                type={showPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                autoComplete="new-password"
+                required
+              />
 
-              <label className="password-visibility">
+              <label className="flex cursor-pointer items-center gap-2 text-[14px] accent-link">
                 <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
-                Show new passwords
+                {messages.showPasswords}
               </label>
-              {passwordError && (
-                <div className="alert-error" role="alert">
-                  {passwordError}
-                </div>
-              )}
+              {passwordError && <ErrorAlert>{passwordError}</ErrorAlert>}
 
-              <div className="modal-footer">
-                <button
+              <ModalFooter settings>
+                <Button
                   type="submit"
-                  className="btn-primary"
                   disabled={passwordSaving || !currentPassword || newPassword.length < 8}
                 >
-                  {passwordSaving ? 'Updating...' : 'Update password'}
-                </button>
-              </div>
+                  {passwordSaving ? messages.updating : messages.updatePassword}
+                </Button>
+              </ModalFooter>
             </form>
           ) : tab === 'appearance' ? (
-            <fieldset className="theme-options">
-              <legend>Dashboard theme</legend>
+            <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-4 p-0 max-[541px]:gap-3">
+              <legend className="mb-3.5 p-0 text-[14px] font-semibold">{messages.dashboardTheme}</legend>
               {(['light', 'dark'] as const).map((mode) => (
-                <label key={mode}>
-                  <span className="theme-preview" data-theme={mode} aria-hidden="true">
-                    <span /><span /><span />
+                <label className="group cursor-pointer" key={mode}>
+                  <span className="theme-preview mb-2.5 flex aspect-[1.6] flex-col gap-[10%] rounded-[7px] border border-line bg-[linear-gradient(var(--surface)_18%,transparent_18%),linear-gradient(to_right,var(--nav-surface)_25%,var(--bg)_25%)] pt-[14%] pr-[10%] pb-[8%] pl-[35%] group-has-checked:outline-2 group-has-checked:outline-offset-2 group-has-checked:outline-link" data-theme={mode} aria-hidden="true">
+                    <span className="h-[12%] w-3/5 rounded-xs bg-muted" />
+                    <span className="h-[12%] rounded-xs bg-line" />
+                    <span className="h-[12%] rounded-xs bg-line" />
                   </span>
-                  <span className="theme-choice">
+                  <span className="flex cursor-pointer items-center gap-2 text-[14px] accent-link">
                     <input type="radio" name="theme" checked={theme === mode} onChange={() => setTheme(mode)} />
-                    {mode === 'light' ? 'Light' : 'Dark'}
+                    {mode === 'light' ? messages.light : messages.dark}
                   </span>
                 </label>
               ))}
-              <p className="field-hint">Changes apply immediately and are saved in this browser.</p>
+              <Hint className="col-span-full">{messages.themeHint}</Hint>
             </fieldset>
           ) : null}
-            <div hidden={tab !== 'email'}>
-              <EmailChangeForm key={user.id} userId={user.id} currentEmail={user.email} />
-            </div>
+          <div hidden={tab !== 'email'}>
+            <EmailChangeForm key={user.id} userId={user.id} currentEmail={user.email} />
           </div>
         </div>
-      </Modal>
+      </div>
+    </Modal>
   );
 }

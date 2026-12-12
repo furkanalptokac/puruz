@@ -85,10 +85,13 @@ class ProjectServiceTest {
         when(projectRepository.save(project)).thenReturn(project);
 
         project.updateWidgetSettings("tr", "light", "#17191d", "bottom-left", "", true);
+        project.updateDiagnosticSettings(true, true);
         ProjectResponse updated = projectService.updateWidgetSettings(ownerId, projectId,
-                new ProjectDtos.WidgetSettings("en", "dark", "#355d9e", "bottom-right", "", null));
+                new ProjectDtos.WidgetSettings("en", "dark", "#355d9e", "bottom-right", "", null, null, null));
 
         assertTrue(updated.widgetSettings().iconOnly());
+        assertTrue(updated.widgetSettings().captureConsoleErrors());
+        assertTrue(updated.widgetSettings().captureNetworkErrors());
         assertEquals("en", updated.widgetLanguage());
     }
 

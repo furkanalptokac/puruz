@@ -126,7 +126,7 @@ class BugReportWebTest {
                 "Chrome",
                 "buyer@example.com",
                 Instant.now(),
-                Instant.now()
+                Instant.now(), true, null
         );
         when(bugReportService.listReports(userId, projectId, ReportStatus.OPEN, 0, 20))
                 .thenReturn(new PageResponse<>(List.of(item), 0, 20, 1, 1));
@@ -136,6 +136,8 @@ class BugReportWebTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(reportId.toString()))
+                .andExpect(jsonPath("$.items[0].hasDiagnostics").value(true))
+                .andExpect(jsonPath("$.items[0].diagnostics").doesNotExist())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.page").value(0));
     }
@@ -178,5 +180,72 @@ class BugReportWebTest {
                 .andExpect(jsonPath("$.retryAfterSeconds").value(42))
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "42"))
                 .andExpect(jsonPath("$.title").value("Too Many Requests"));
+    }
+
+    @Test
+    void acceptsDiagnosticSnapshotButDoesNotExposeItToPublicClients() throws Exception {
+        UUID reportId = UUID.randomUUID();
+        when(bugReportService.ingestReport(eq("pk_test"), any(), any(), any()))
+                .thenReturn(new IngestReportResponse(reportId, ReportStatus.OPEN, Instant.now()));
+        String payload = """
+                {"title":"Checkout","description":"Payment failed","includeDiagnostics":true,
+                 "diagnostics":{"device":{"browser":"Edge","os":"Windows","language":"tr-TR","viewportWidth":360},
+                 "consoleErrors":[{"kind":"REJECTION","message":"Failed","timestamp":123}],
+                 "networkErrors":[{"method":"GET","path":"/cart","failure":"TIMEOUT","durationMs":123,"timestamp":456}]}}
+                """;
+        mockMvc.perform(post("/api/v1/ingest").header("X-Puruz-Key", "pk_test")
+                        .contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(reportId.toString()))
+                .andExpect(jsonPath("$.diagnostics").doesNotExist());
+        mockMvc.perform(get("/api/v1/projects/{projectId}/reports/{reportId}", UUID.randomUUID(), reportId)
+                        .header("X-Puruz-Key", "pk_test"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void onlyReportDetailsContainIndividualDiagnosticEvents() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID reportId = UUID.randomUUID();
+        when(jwtService.parseToken("valid-token"))
+                .thenReturn(Optional.of(new AuthenticatedUser(userId, "dev@example.org")));
+        var event = new ReportDiagnostics.NetworkError("POST", "/orders", 503, null, 123, 456);
+        var diagnostics = new ReportDiagnostics(null, List.of(), List.of(event));
+        when(bugReportService.getReport(userId, projectId, reportId))
+                .thenReturn(new BugReportResponse(reportId, projectId, "Checkout", "Payment failed", ReportStatus.OPEN,
+                        ReportSeverity.MEDIUM, null, null, null, Instant.now(), Instant.now(), true, diagnostics));
+        mockMvc.perform(get("/api/v1/projects/{projectId}/reports/{reportId}", projectId, reportId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diagnostics.networkErrors[0].status").value(503))
+                .andExpect(jsonPath("$.diagnostics.networkErrors[0].outcomeValid").doesNotExist());
+    }
+
+    @Test
+    void validatesNestedDiagnosticsAndCapsTheRawBody() throws Exception {
+        String request = """
+                {"title":"Checkout","description":"Payment failed","diagnostics":%s}
+                """;
+        String network = """
+                {"method":"GET","path":"/checkout","status":503,"durationMs":4,"timestamp":1234}
+                """;
+        for (String invalid : List.of(
+                "{\"device\":{\"screenWidth\":100001}}",
+                "{\"device\":{\"browser\":\"<script>\"}}",
+                "{\"networkErrors\":[null]}",
+                "{\"networkErrors\":[" + network.replace("503", "200") + "]}",
+                "{\"networkErrors\":[" + network.replace("\"status\":503", "\"status\":503,\"failure\":\"TIMEOUT\"") + "]}",
+                "{\"networkErrors\":[" + (network + ",").repeat(10) + network + "]}",
+                "{\"consoleErrors\":[{\"kind\":\"CONSOLE\",\"timestamp\":1,\"message\":\"" + "x".repeat(241) + "\"}]}")) {
+            mockMvc.perform(post("/api/v1/ingest").contentType(MediaType.APPLICATION_JSON)
+                            .content(request.formatted(invalid)))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        mockMvc.perform(post("/api/v1/ingest").contentType(MediaType.APPLICATION_JSON)
+                        .content(request.formatted("{\"unknown\":\"" + "a".repeat(98304) + "\"}")))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.code").value("REPORT_TOO_LARGE"));
+        org.mockito.Mockito.verifyNoInteractions(bugReportService);
     }
 }

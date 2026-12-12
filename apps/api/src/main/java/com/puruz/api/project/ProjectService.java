@@ -77,6 +77,7 @@ public class ProjectService {
         Project project = getOwnedProjectOrThrow(ownerId, projectId);
         project.updateWidgetSettings(settings.language(), settings.theme(), settings.accentColor(),
                 settings.position(), settings.buttonLabel(), settings.iconOnly());
+        project.updateDiagnosticSettings(settings.captureConsoleErrors(), settings.captureNetworkErrors());
         return ProjectResponse.from(projectRepository.save(project));
     }
 

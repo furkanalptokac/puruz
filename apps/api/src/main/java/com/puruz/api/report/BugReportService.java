@@ -41,21 +41,22 @@ public class BugReportService {
     ) {
         Project project = projectService.getWidgetProjectOrThrow(publicKey, requestOrigin);
 
-        String effectiveUserAgent = truncate(
-                request.userAgent() != null && !request.userAgent().isBlank()
-                        ? request.userAgent().trim()
-                        : fallbackUserAgent,
-                512
-        );
+        boolean include = !Boolean.FALSE.equals(request.includeDiagnostics());
+        String effectiveUserAgent = cleanOptional(request.userAgent());
+        // Older widgets did not provide a sharing preference.
+        if (effectiveUserAgent == null && request.includeDiagnostics() == null) {
+            effectiveUserAgent = truncate(cleanOptional(fallbackUserAgent), 512);
+        }
 
         BugReport report = new BugReport(
                 project,
                 request.title().trim(),
                 request.description().trim(),
                 request.severity(),
-                cleanOptional(request.pageUrl()),
-                cleanOptional(effectiveUserAgent),
-                cleanOptional(request.reporterEmail())
+                include ? DiagnosticPrivacy.pageUrl(cleanOptional(request.pageUrl())) : null,
+                include ? DiagnosticPrivacy.userAgent(effectiveUserAgent) : null,
+                cleanOptional(request.reporterEmail()),
+                include && request.diagnostics() != null ? request.diagnostics().forProject(project) : null
         );
 
         BugReport saved = bugReportRepository.save(report);
@@ -80,7 +81,7 @@ public class BugReportService {
                 ? bugReportRepository.findAllByProjectIdAndStatusOrderByCreatedAtDesc(projectId, status, pageable)
                 : bugReportRepository.findAllByProjectIdOrderByCreatedAtDesc(projectId, pageable);
 
-        return PageResponse.from(result.map(BugReportResponse::from));
+        return PageResponse.from(result.map(BugReportResponse::summary));
     }
 
     @Transactional(readOnly = true)

@@ -55,14 +55,16 @@ class WidgetSettingsWebTest {
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(content().json("""
                         {"language":"tr","theme":"light","accentColor":"#17191d",
-                         "position":"bottom-right","buttonLabel":"","iconOnly":false}
+                         "position":"bottom-right","buttonLabel":"","iconOnly":false,
+                         "captureConsoleErrors":false,"captureNetworkErrors":false}
                         """, JsonCompareMode.STRICT));
     }
 
     private static final String OWNER_URL = "/api/v1/projects/{id}/widget-settings";
     private static final String SETTINGS = """
             {"language":"tr","theme":"dark","accentColor":"#36Ac49",
-             "position":"bottom-left","buttonLabel":"  Sorun bildir  ","iconOnly":true}
+             "position":"bottom-left","buttonLabel":"  Sorun bildir  ","iconOnly":true,
+             "captureConsoleErrors":true,"captureNetworkErrors":false}
             """;
 
     @Test
@@ -78,6 +80,8 @@ class WidgetSettingsWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.widgetLanguage").value("tr"))
                 .andExpect(jsonPath("$.widgetSettings.iconOnly").value(true))
+                .andExpect(jsonPath("$.widgetSettings.captureConsoleErrors").value(true))
+                .andExpect(jsonPath("$.widgetSettings.captureNetworkErrors").value(false))
                 .andExpect(jsonPath("$.widgetSettings.buttonLabel").value("Sorun bildir"))
                 .andExpect(jsonPath("$.name").value("Private"))
                 .andExpect(jsonPath("$.allowedOrigins").value(ORIGIN));

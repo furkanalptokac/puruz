@@ -14,6 +14,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -53,6 +55,10 @@ public class BugReport {
     @Column(name = "reporter_email", length = 255)
     private String reporterEmail;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private ReportDiagnostics diagnostics;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -70,7 +76,8 @@ public class BugReport {
             ReportSeverity severity,
             String pageUrl,
             String userAgent,
-            String reporterEmail
+            String reporterEmail,
+            ReportDiagnostics diagnostics
     ) {
         this.project = project;
         this.title = title;
@@ -79,6 +86,7 @@ public class BugReport {
         this.pageUrl = pageUrl;
         this.userAgent = userAgent;
         this.reporterEmail = reporterEmail;
+        this.diagnostics = diagnostics;
     }
 
     @PrePersist
@@ -105,6 +113,7 @@ public class BugReport {
     public ReportSeverity getSeverity() { return severity; }
     public String getPageUrl() { return pageUrl; }
     public String getUserAgent() { return userAgent; }
+    public ReportDiagnostics getDiagnostics() { return diagnostics; }
     public String getReporterEmail() { return reporterEmail; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

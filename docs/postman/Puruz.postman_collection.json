@@ -241,7 +241,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"language\": \"auto\",\n  \"theme\": \"dark\",\n  \"accentColor\": \"#355d9e\",\n  \"position\": \"bottom-left\",\n  \"buttonLabel\": \"\",\n  \"iconOnly\": false\n}"
+              "raw": "{\n  \"language\": \"auto\",\n  \"theme\": \"dark\",\n  \"accentColor\": \"#355d9e\",\n  \"position\": \"bottom-left\",\n  \"buttonLabel\": \"\",\n  \"iconOnly\": false,\n  \"captureConsoleErrors\": false,\n  \"captureNetworkErrors\": false\n}"
             },
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/widget-settings"
           }
@@ -313,7 +313,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Checkout button freezes on mobile Safari\",\n  \"description\": \"Tapping Pay Now shows a spinner forever when cart has 2+ items.\",\n  \"severity\": \"HIGH\",\n  \"pageUrl\": \"https://example.com/checkout\",\n  \"reporterEmail\": \"tester@example.com\"\n}"
+              "raw": "{\n  \"title\": \"Checkout button freezes on mobile Safari\",\n  \"description\": \"Tapping Pay Now shows a spinner forever when cart has 2+ items.\",\n  \"severity\": \"HIGH\",\n  \"pageUrl\": \"https://example.com/checkout\",\n  \"reporterEmail\": \"tester@example.com\",\n  \"includeDiagnostics\": true,\n  \"diagnostics\": {\n    \"device\": {\n      \"browser\": \"Safari\",\n      \"browserVersion\": \"17.0\",\n      \"os\": \"iOS\",\n      \"viewportWidth\": 390,\n      \"viewportHeight\": 720,\n      \"language\": \"en-US\"\n    }\n  }\n}"
             },
             "url": "{{baseUrl}}/api/v1/ingest"
           }

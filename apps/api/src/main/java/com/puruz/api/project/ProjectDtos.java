@@ -40,7 +40,9 @@ public final class ProjectDtos {
             @NotNull @Pattern(regexp = "#[0-9a-fA-F]{6}") String accentColor,
             @NotNull @Pattern(regexp = "bottom-left|bottom-right") String position,
             @NotNull @Size(max = 80) @Pattern(regexp = "[^\\p{Cc}]*") String buttonLabel,
-            Boolean iconOnly
+            Boolean iconOnly,
+            Boolean captureConsoleErrors,
+            Boolean captureNetworkErrors
     ) {
         public static WidgetSettings from(Project project) {
             return new WidgetSettings(
@@ -49,7 +51,9 @@ public final class ProjectDtos {
                     project.getWidgetAccentColor(),
                     project.getWidgetPosition(),
                     project.getWidgetButtonLabel(),
-                    project.isWidgetIconOnly()
+                    project.isWidgetIconOnly(),
+                    project.isCaptureConsoleErrors(),
+                    project.isCaptureNetworkErrors()
             );
         }
     }

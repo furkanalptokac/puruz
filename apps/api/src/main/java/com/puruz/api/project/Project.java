@@ -57,6 +57,12 @@ public class Project {
     @Column(name = "widget_icon_only", nullable = false)
     private boolean widgetIconOnly;
 
+    @Column(name = "capture_console_errors", nullable = false)
+    private boolean captureConsoleErrors;
+
+    @Column(name = "capture_network_errors", nullable = false)
+    private boolean captureNetworkErrors;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -97,6 +103,8 @@ public class Project {
     public String getWidgetPosition() { return widgetPosition; }
     public String getWidgetButtonLabel() { return widgetButtonLabel; }
     public boolean isWidgetIconOnly() { return widgetIconOnly; }
+    public boolean isCaptureConsoleErrors() { return captureConsoleErrors; }
+    public boolean isCaptureNetworkErrors() { return captureNetworkErrors; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
@@ -118,6 +126,11 @@ public class Project {
         if (iconOnly != null) {
             this.widgetIconOnly = iconOnly;
         }
+    }
+
+    public void updateDiagnosticSettings(Boolean consoleErrors, Boolean networkErrors) {
+        if (consoleErrors != null) captureConsoleErrors = consoleErrors;
+        if (networkErrors != null) captureNetworkErrors = networkErrors;
     }
 
     public void rotatePublicKey(String newPublicKey) {

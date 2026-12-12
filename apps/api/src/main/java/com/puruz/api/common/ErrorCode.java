@@ -16,6 +16,7 @@ public enum ErrorCode {
     MISSING_PROJECT_KEY("Missing X-Puruz-Key header"),
     INVALID_PROJECT_KEY("Invalid project public key"),
     ORIGIN_FORBIDDEN("Origin is not allowed for this project"),
+    REPORT_TOO_LARGE("The report request must not exceed 96 KiB"),
     INGEST_LIMIT("Too many bug reports submitted. Please try again in a moment.");
 
     private final String detail;

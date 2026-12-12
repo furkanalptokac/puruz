@@ -1,5 +1,7 @@
 package com.puruz.api.report;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,7 +33,10 @@ public final class BugReportDtos {
 
             @Email(message = "Reporter email must be valid")
             @Size(max = 255)
-            String reporterEmail
+            String reporterEmail,
+
+            Boolean includeDiagnostics,
+            @Valid ReportDiagnostics diagnostics
     ) {}
 
     public record IngestReportResponse(
@@ -64,9 +69,19 @@ public final class BugReportDtos {
             String userAgent,
             String reporterEmail,
             Instant createdAt,
-            Instant updatedAt
+            Instant updatedAt,
+            boolean hasDiagnostics,
+            @JsonInclude(JsonInclude.Include.NON_NULL) ReportDiagnostics diagnostics
     ) {
         public static BugReportResponse from(BugReport report) {
+            return from(report, true);
+        }
+
+        public static BugReportResponse summary(BugReport report) {
+            return from(report, false);
+        }
+
+        private static BugReportResponse from(BugReport report, boolean detail) {
             return new BugReportResponse(
                     report.getId(),
                     report.getProject().getId(),
@@ -78,7 +93,9 @@ public final class BugReportDtos {
                     report.getUserAgent(),
                     report.getReporterEmail(),
                     report.getCreatedAt(),
-                    report.getUpdatedAt()
+                    report.getUpdatedAt(),
+                    report.getDiagnostics() != null,
+                    detail ? report.getDiagnostics() : null
             );
         }
     }

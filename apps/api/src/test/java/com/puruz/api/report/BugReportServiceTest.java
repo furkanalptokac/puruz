@@ -146,7 +146,7 @@ class BugReportServiceTest {
                 ReportSeverity.HIGH,
                 "https://shop.com/checkout",
                 "Chrome",
-                null
+                null, null
         );
         ReflectionTestUtils.setField(report, "id", reportId);
 
@@ -166,7 +166,7 @@ class BugReportServiceTest {
                 ReportSeverity.HIGH,
                 "https://allowed-site.com/checkout",
                 null,
-                "user@example.com"
+                "user@example.com", null, null
         );
     }
 
@@ -175,5 +175,52 @@ class BugReportServiceTest {
         Project project = new Project(owner, "Shop", "pk_live_123", allowedOrigins);
         ReflectionTestUtils.setField(project, "id", UUID.randomUUID());
         return project;
+    }
+
+    private BugReport ingest(Project project, Boolean consent, ReportDiagnostics diagnostics) {
+        when(projectRepository.findByPublicKey("pk_app")).thenReturn(Optional.of(project));
+        when(bugReportRepository.save(any(BugReport.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        bugReportService.ingestReport("pk_app", null, "fallback", new IngestReportRequest(
+                "Checkout", "Button failed", ReportSeverity.HIGH,
+                "https://user:pass@example.com/reset/private?token=value#hash", null, null, consent, diagnostics));
+        var captor = ArgumentCaptor.forClass(BugReport.class);
+        verify(bugReportRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void optOutSuppressesPageAndHeaderFallbackEvenIfExtrasWerePassed() {
+        BugReport report = ingest(sampleProject(null), false, new ReportDiagnostics(null, List.of(), List.of()));
+        assertThat(report.getPageUrl()).isNull();
+        assertThat(report.getUserAgent()).isNull();
+        assertThat(report.getDiagnostics()).isNull();
+    }
+
+    @Test
+    void honorsCurrentProjectPolicyAndOnlyReturnsEventsInTheDetail() {
+        Project project = sampleProject(null);
+        project.updateDiagnosticSettings(true, false);
+        var console = new ReportDiagnostics.ConsoleError(ReportDiagnostics.ErrorKind.EXCEPTION, "Authorization: Bearer abc", 123);
+        var network = new ReportDiagnostics.NetworkError("POST", "/users/test?secret=1", 500, null, 20, 123);
+        var snapshot = new ReportDiagnostics(null, List.of(console), List.of(network));
+        assertThat(snapshot.forProject(sampleProject(null))).isNull();
+        BugReport report = ingest(project, true, snapshot);
+        assertThat(report.getPageUrl()).isEqualTo("https://example.com/reset/_");
+        assertThat(BugReportResponse.summary(report).hasDiagnostics()).isTrue();
+        assertThat(BugReportResponse.summary(report).diagnostics()).isNull();
+        assertThat(BugReportResponse.from(report).diagnostics().consoleErrors().getFirst().message()).isEqualTo("[redacted]");
+        assertThat(report.getDiagnostics().networkErrors()).isEmpty();
+
+        project.updateDiagnosticSettings(false, true);
+        assertThat(snapshot.forProject(project).networkErrors().getFirst().path()).isEqualTo("/users/_");
+        assertThat(snapshot.forProject(project).consoleErrors()).isEmpty();
+    }
+
+    @Test
+    void blocksSensitiveMetadataAndUnsafePageLinks() {
+        assertThat(DiagnosticPrivacy.pageUrl("javascript:alert(1)")).isNull();
+        assertThat(DiagnosticPrivacy.message("Failure at https://example.org/orders?x#y")).isEqualTo("Failure at [url]");
+        assertThat(DiagnosticPrivacy.message("failed: someone@example.org")).isEqualTo("[redacted]");
+        assertThat(DiagnosticPrivacy.path("/api/reset/abc/42%40test.io?test=1", 256)).isEqualTo("/api/reset/_/_");
     }
 }

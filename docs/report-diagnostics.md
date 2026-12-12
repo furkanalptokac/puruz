@@ -8,7 +8,7 @@ Deploy the API with Flyway V7 first, then update the dashboard, widget script an
 
 ## What a visitor shares
 
-An optional [screenshot](screenshots.md) is attached separately. Turning off technical details leaves an explicitly attached image in the report. Select **Remove image** to exclude it.
+An optional [screenshot](screenshots.md) or [screen recording](screen-recordings.md) is attached separately. Turning off technical details leaves an explicitly attached image in the report. Select **Remove image** to exclude it.
 
 The form starts with **Share technical details** selected. **Review** shows the sanitized page address, browser identifier and available device information. Clear the checkbox to omit all of these, including optional logs. This does not affect the title, description, severity or optional contact email.
 

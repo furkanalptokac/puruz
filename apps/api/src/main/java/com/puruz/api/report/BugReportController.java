@@ -52,6 +52,19 @@ public class BugReportController {
         return bugReportService.getReport(currentUser.id(), projectId, reportId);
     }
 
+    @GetMapping("/{reportId}/recording")
+    public ResponseEntity<byte[]> getRecording(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.parseMediaType("video/webm"))
+                .body(bugReportService.getRecording(currentUser.id(), projectId, reportId));
+    }
+
     @GetMapping("/{reportId}/screenshot")
     public ResponseEntity<byte[]> getScreenshot(
             @AuthenticationPrincipal AuthenticatedUser currentUser,

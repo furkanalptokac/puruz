@@ -340,6 +340,26 @@
           }
         },
         {
+          "name": "Submit Report With Recording",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Puruz-Key", "value": "{{publicKey}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "report",
+                  "type": "text",
+                  "contentType": "application/json",
+                  "value": "{\"title\":\"Checkout failed\",\"description\":\"Payment did not complete.\",\"includeDiagnostics\":false}"
+                },
+                { "key": "recording", "type": "file", "contentType": "video/webm", "src": null, "description": "Choose one silent VP8 WebM from the widget, up to 30 seconds and 10 MiB." }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/ingest"
+          }
+        },
+        {
           "name": "List Project Reports (Paginated)",
           "request": {
             "method": "GET",
@@ -369,6 +389,14 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports/{{reportId}}/screenshot"
+          }
+        },
+        {
+          "name": "Get Report Recording",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports/{{reportId}}/recording"
           }
         },
         {

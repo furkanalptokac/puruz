@@ -66,7 +66,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleOversizedUpload(MaxUploadSizeExceededException ex) {
-        return handlePayloadTooLarge(new PayloadTooLargeException(ErrorCode.SCREENSHOT_TOO_LARGE));
+        return handlePayloadTooLarge(new PayloadTooLargeException(ErrorCode.ATTACHMENT_TOO_LARGE));
     }
 
     @ExceptionHandler(MultipartException.class)

@@ -7,6 +7,7 @@ import com.puruz.api.common.InvalidCredentialsException;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.ResourceNotFoundException;
 import com.puruz.api.image.ImageStorage;
+import com.puruz.api.storage.VerifiedStorage;
 import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
 import com.puruz.api.project.ProjectRepository;
@@ -53,6 +54,12 @@ class BugReportServiceTest {
     private ImageStorage storage;
 
     @Mock
+    private RecordingRepository recordings;
+
+    @Mock
+    private VerifiedStorage files;
+
+    @Mock
     private StoredImageRepository images;
 
     private BugReportService bugReportService;
@@ -60,7 +67,7 @@ class BugReportServiceTest {
     @BeforeEach
     void setUp() {
         ProjectService projectService = new ProjectService(projectRepository, userRepository);
-        bugReportService = new BugReportService(bugReportRepository, projectService, images, storage);
+        bugReportService = new BugReportService(bugReportRepository, projectService, images, storage, recordings, files);
     }
 
     @Test
@@ -118,6 +125,23 @@ class BugReportServiceTest {
         assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.OPEN);
         assertThat(response.id()).isNotNull();
         assertThat(response.status()).isEqualTo(ReportStatus.OPEN);
+    }
+
+    @Test
+    void recordingChecksOwnershipAndReportScopeBeforeReadingAnyBytes() {
+        UUID ownerId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID reportId = UUID.randomUUID();
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> bugReportService.getRecording(ownerId, projectId, reportId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(recordings, files);
+
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(sampleProject(null)));
+        assertThatThrownBy(() -> bugReportService.getRecording(ownerId, projectId, reportId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(recordings).findForProject(projectId, reportId);
+        verifyNoInteractions(files);
     }
 
     @Test

@@ -45,7 +45,7 @@ public class IngestController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public IngestReportResponse ingestWithScreenshot(
+    public IngestReportResponse ingestWithAttachment(
             @RequestHeader(name = "X-Puruz-Key", required = false) String publicKey,
             @RequestHeader(name = HttpHeaders.ORIGIN, required = false) String origin,
             @RequestHeader(name = HttpHeaders.USER_AGENT, required = false) String userAgent,
@@ -53,11 +53,13 @@ public class IngestController {
             @Valid @RequestPart("report") IngestReportRequest request
     ) {
         ingestRateLimiter.checkAllowed(resolveClientIp(httpRequest), publicKey);
-        var files = httpRequest.getFiles("screenshot");
+        boolean recording = httpRequest.getFile("recording") != null;
+        String field = recording ? "recording" : "screenshot";
+        var files = httpRequest.getFiles(field);
         if (files.size() != 1 || httpRequest.getFiles("report").size() > 1
                 || httpRequest.getFileMap().keySet().stream().anyMatch(key ->
-                        !key.equals("report") && !key.equals("screenshot"))) {
-            throw new BadRequestException(ErrorCode.INVALID_SCREENSHOT);
+                        !key.equals("report") && !key.equals(field))) {
+            throw new BadRequestException(recording ? ErrorCode.INVALID_RECORDING : ErrorCode.INVALID_SCREENSHOT);
         }
         return bugReportService.ingestReport(publicKey, origin, userAgent, request, files.getFirst());
     }

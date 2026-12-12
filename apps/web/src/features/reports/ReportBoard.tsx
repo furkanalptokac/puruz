@@ -1,4 +1,5 @@
 import { cleanPageUrl } from '../../../../../packages/widget/src/diagnostics';
+import { ReportRecording } from './ReportRecording';
 import { ReportScreenshot } from './ReportScreenshot';
 import { TechnicalDetails } from './ReportTechnicalDetails';
 import { useReportDetails } from './useReportDetails';
@@ -366,6 +367,9 @@ export function ReportBoard({
               <h3 className="m-0 mb-2.5 text-[19px] tracking-[-.015em]">{selectedReport.title}</h3>
               <p className="m-0 mb-5.5 text-[14px] leading-[1.65] whitespace-pre-wrap text-content">{selectedReport.description}</p>
 
+              {selectedReport.hasRecording && (
+                <ReportRecording key={selectedReport.id} projectId={project.id} reportId={selectedReport.id} />
+              )}
               {selectedReport.hasScreenshot && (
                 <ReportScreenshot key={selectedReport.id} projectId={project.id} reportId={selectedReport.id} />
               )}

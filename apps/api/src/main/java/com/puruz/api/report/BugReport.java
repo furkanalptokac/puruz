@@ -33,6 +33,9 @@ public class BugReport {
     @Formula("exists (select 1 from stored_images i where i.report_id = id)")
     private boolean hasScreenshot;
 
+    @Formula("exists (select 1 from report_recordings c where c.report_id = id)")
+    private boolean hasRecording;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
@@ -110,6 +113,7 @@ public class BugReport {
         this.status = newStatus;
     }
 
+    public boolean hasRecording() { return hasRecording; }
     public boolean hasScreenshot() { return hasScreenshot; }
     public UUID getId() { return id; }
     public Project getProject() { return project; }

@@ -1,5 +1,5 @@
 import type { DiagnosticSnapshot } from './diagnostics';
-import { createScreenshot } from './screenshot';
+import { createAttachment } from './screenshot';
 import { createReview } from './review';
 import widgetMark from '../../design/widget-mark.svg?raw';
 import palette from '../../design/palette.css?inline';
@@ -29,6 +29,11 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
   const wrapper = document.createElement('div');
   wrapper.className = 'pp-wrapper theme-preview';
   wrapper.innerHTML = `
+    <div class="pp-recording" role="group" aria-label="${text.recording}">
+      <button class="pp-stop" type="button">${text.stopRecording}</button>
+      <time>0:30</time>
+      <button class="pp-cancel" type="button" title="${text.discardRecording}" aria-label="${text.discardRecording}">&times;</button>
+    </div>
     <div class="pp-panel" role="dialog" aria-labelledby="pp-dialog-title">
       <div class="pp-header">
         <h3 class="pp-title" id="pp-dialog-title"></h3>
@@ -62,12 +67,17 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
             <button type="button" class="pp-preview" hidden aria-label="${text.previewImage}" aria-expanded="false">
               <img alt="${text.previewImage}" />
             </button>
+            <video hidden muted playsinline controls preload="metadata" aria-label="${text.previewRecording}"></video>
             <div class="pp-image-actions">
               <button type="button" class="pp-capture">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8M9 10h6m-3-3v6"/></svg>
                 ${text.capture}
               </button>
-              <button type="button" class="pp-upload">
+              <button type="button" class="pp-record" title="${text.recordHint}" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="m15 10 7-4v12l-7-4z"/></svg>
+                <span>${text.recordScreen}</span>
+              </button>
+              <button type="button" class="pp-upload" title="${text.attach}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m5 20 9-9 7 7"/></svg>
                 <span>${text.attach}</span>
               </button>
@@ -134,11 +144,12 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
   };
   applyAppearance(settings);
 
-  const screenshot = createScreenshot(form, wrapper, text, submitBtn, options.signal);
+  const attachment = createAttachment(form, wrapper, text, submitBtn, options.signal);
   const review = createReview(form, text, language, options.getSnapshot);
   emailInput.defaultValue = options.reporterEmail ?? '';
   const setOpen = (open: boolean, focus = true) => {
     if (open) toast.textContent = '';
+    else attachment.onClose();
     review.refresh(open);
     panel.classList.toggle('open', open);
     launcher.setAttribute('aria-expanded', String(open));
@@ -166,5 +177,5 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
     setOpen(true, false);
   }
 
-  return { panel, form, screenshot, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen, applyAppearance };
+  return { panel, form, attachment, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen, applyAppearance };
 }

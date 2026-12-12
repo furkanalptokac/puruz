@@ -50,7 +50,7 @@ The adapters render no widget content on the server. In the browser they start t
 
 ## Screenshots
 
-All integrations use the same [screenshot controls](screenshots.md). Update the API and widget bundle together to enable uploads. Sites with a restrictive content security policy need to allow local object URLs in `img-src` to display previews.
+All integrations use the same [screenshot](screenshots.md) and [screen recording](screen-recordings.md) controls. Update the API and widget bundle together to enable uploads. Sites with a restrictive content security policy need to allow local object URLs in `img-src` and `media-src` to display previews.
 
 ## Verify
 

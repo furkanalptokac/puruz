@@ -13,6 +13,17 @@ const en = {
   email: 'Your email (optional)',
   emailHint: 'you@example.com',
   capture: 'Screenshot',
+  recordScreen: 'Record screen',
+  recordHint: 'Up to 30 seconds, no audio. Review before sending.',
+  recording: 'Recording screen without audio',
+  stopRecording: 'Stop',
+  discardRecording: 'Discard recording',
+  previewRecording: 'Preview screen recording',
+  recordAgain: 'Record again',
+  removeRecording: 'Remove recording',
+  recordingFailed: 'Could not record the screen. Try a shorter clip or attach an image.',
+  recordingRejected: 'The recording was rejected. Record again or remove it.',
+  choosingScreen: 'Choose a screen to record for up to 30 seconds without audio.',
   attach: 'Attach image',
   replace: 'Replace',
   removeImage: 'Remove image',
@@ -70,7 +81,18 @@ const tr: typeof en = {
   CRITICAL: 'Kritik',
   email: 'E-posta adresiniz (isteğe bağlı)',
   emailHint: 'siz@example.com',
-  capture: 'Ekran görüntüsü al',
+  capture: 'Ekran görüntüsü',
+  recordScreen: 'Ekran kaydı',
+  recordHint: 'En fazla 30 saniye, sessiz. Göndermeden önce kontrol edin.',
+  recording: 'Ekran sessiz kaydediliyor',
+  stopRecording: 'Durdur',
+  discardRecording: 'Kaydı iptal et',
+  previewRecording: 'Ekran kaydını önizle',
+  recordAgain: 'Yeniden kaydet',
+  removeRecording: 'Kaydı kaldır',
+  recordingFailed: 'Ekran kaydedilemedi. Daha kısa bir kayıt deneyin veya görsel ekleyin.',
+  recordingRejected: 'Kayıt kabul edilmedi. Yeniden kaydedin veya kaydı kaldırın.',
+  choosingScreen: 'En fazla 30 saniyelik sessiz kayıt için bir ekran seçin.',
   attach: 'Görsel ekle',
   replace: 'Değiştir',
   removeImage: 'Görseli kaldır',
@@ -120,13 +142,14 @@ export function resolveLanguage(language: unknown, visitorLanguage: string) {
   return language === 'tr' || (language === 'auto' && /^tr(?:-|$)/i.test(visitorLanguage)) ? 'tr' : 'en';
 }
 
-export async function reportError(response: Response, text: typeof en, hasImage = false): Promise<string> {
+export async function reportError(response: Response, text: typeof en, attachment?: 'recording' | 'screenshot'): Promise<string> {
   if (response.status === 429) return text.rateLimited;
   if (response.status === 401 || response.status === 403) return text.unavailable;
-  if (response.status === 413 && hasImage) return text.uploadFailed;
+  if (response.status === 413 && attachment) return attachment === 'recording' ? text.recordingRejected : text.uploadFailed;
   if (response.status === 400) {
     try {
       const problem = await response.json();
+      if (problem?.code === 'INVALID_RECORDING') return text.recordingRejected;
       if (problem?.code === 'INVALID_SCREENSHOT') return text.uploadFailed;
       const fields = problem?.fieldCodes ?? problem?.fieldErrors;
       if (fields?.title) return text.invalidTitle;

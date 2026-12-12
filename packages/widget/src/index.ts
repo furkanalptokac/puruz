@@ -114,7 +114,7 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
   const host = document.createElement('div');
   host.id = HOST_ELEMENT_ID;
   const {
-    panel, form, screenshot, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen,
+    panel, form, attachment, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen,
   } = createWidgetView(host, settings, {
     signal, buttonLabel: config.buttonLabel, reporterEmail: config.reporterEmail, getSnapshot: () => capture.snapshot(),
   });
@@ -174,8 +174,8 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
         ...(reporterEmailRaw ? { reporterEmail: reporterEmailRaw } : {}),
       };
 
-      const body = screenshot.body(payload);
-      screenshot.lock(true);
+      const body = attachment.body(payload);
+      attachment.lock(true);
       submitBtn.disabled = true;
       submitBtn.textContent = text.sending;
 
@@ -192,7 +192,8 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
       });
 
       if (!response.ok) {
-        showFeedback(await reportError(response, text, typeof body !== 'string'));
+        const part = typeof body === 'string' ? undefined : body.has('recording') ? 'recording' : 'screenshot';
+        showFeedback(await reportError(response, text, part));
         return;
       }
 
@@ -208,7 +209,7 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
       if (signal.aborted) return;
       showFeedback(text.network);
     } finally {
-      screenshot.lock(false);
+      attachment.lock(false);
       submitBtn.disabled = false;
       submitBtn.textContent = text.send;
     }

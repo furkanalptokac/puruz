@@ -463,3 +463,82 @@ button:focus-visible {
 .pp-preview[aria-expanded=true] img {
   height: auto;
 }
+
+.pp-attachment video:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  background: #101115;
+}
+
+.pp-image-actions:has(.pp-record:not([hidden])):has(.pp-capture:not([hidden])) .pp-upload {
+  flex: 0 0 36px;
+}
+
+.pp-image-actions:has(.pp-record:not([hidden])):has(.pp-capture:not([hidden])) .pp-upload span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pp-recording,
+.pp-wrapper.is-recording > :not(.pp-recording) {
+  display: none;
+}
+
+.pp-wrapper.is-recording .pp-recording {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pp-recording button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pp-recording .pp-stop {
+  gap: 7px;
+  padding: 0 13px;
+  background: #ba2541;
+  color: white;
+}
+
+.pp-stop::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+.pp-recording .pp-cancel {
+  color: var(--text-muted);
+  font-size: 20px;
+}
+
+.pp-recording .pp-cancel:hover {
+  background: var(--surface-muted);
+}

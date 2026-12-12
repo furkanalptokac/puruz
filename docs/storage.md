@@ -1,6 +1,6 @@
 # Private file storage
 
-The API stores avatars and [report screenshots](screenshots.md) on persistent local disk by default. No cloud account or extra process is required. PostgreSQL owns the relationships, MIME types, byte counts, SHA-256 digests and object keys. The dashboard and widget never receive storage credentials, object keys or public file URLs.
+The API stores avatars, [report screenshots](screenshots.md) and [screen recordings](screen-recordings.md) on persistent local disk by default. No cloud account or extra process is required. PostgreSQL owns the relationships, MIME types, byte counts, SHA-256 digests and object keys. The dashboard and widget never receive storage credentials, object keys or public file URLs.
 
 ## Local setup
 
@@ -53,11 +53,11 @@ SELECT count(*) FROM users WHERE avatar_url ILIKE 'data:image/%';
 SELECT count(*) FROM storage_deletions;
 ```
 
-A null provider identifies a remaining V8 image. The API refuses to start against a different provider while existing objects still reference the previous one. To switch, let the deletion queue drain, pause all writers, back up both stores, copy the objects under their existing UUIDs and verify each destination against `stored_images.size_bytes` and `sha256`. Update `storage_provider` for the verified rows in a transaction, change the API configuration and restart. Keep the source until you have tested private reads. Changing the provider setting alone does not transfer files.
+A null provider identifies a remaining V8 image. V10 stores recording metadata in `report_recordings`. The API refuses to start against a different provider while a file in either table still references the previous one. To switch, let the deletion queue drain, pause all writers, back up both stores, copy the objects under their existing UUIDs and verify each destination against `size_bytes` and `sha256` in both `stored_images` and `report_recordings`. Update `storage_provider` for the verified rows in a transaction, change the API configuration and restart. Keep the source until you have tested private reads. Changing the provider setting alone does not transfer files.
 
 ## Access and failure handling
 
-- Screenshot reads still require the owning project's bearer token. The API checks ownership before reading any bytes and verifies the size and digest on every read. Missing or corrupt files return `503 STORAGE_UNAVAILABLE` without exposing paths or SDK errors. Reports without attachments can still be submitted.
+- Screenshot and recording reads require the owning project's bearer token. The API checks ownership before reading any bytes and verifies the size and digest on every read. Missing or corrupt files return `503 STORAGE_UNAVAILABLE` without exposing paths or SDK errors. Reports without attachments can still be submitted.
 - `PATCH /api/v1/users/me` accepts the existing `avatarUrl` data URLs. Use `keepAvatar: true` for name-only changes. This flag takes precedence over `avatarUrl`. Without it, a null or blank value removes the photo. Sign-in and session refresh can return a null photo during a storage outage.
 - Failed transactions attempt to delete newly written objects. Replacing an avatar or deleting a user, report or project queues the old key in the same database transaction. The API checks for up to 100 committed deletions every 30 seconds and retries failed deletes after five minutes. A rollback leaves the original object intact.
 
@@ -65,4 +65,4 @@ A null provider identifies a remaining V8 image. The API refuses to start agains
 
 Pause writes and the deletion worker by stopping the API. Take a consistent backup of PostgreSQL **and** the upload directory or bucket. Restore both from the same point in time, including the pending deletion queue, before restarting. Restrict backup access and test a restore. Old backups and bucket versions can retain deleted files until their retention period expires.
 
-A crash between writing a file and committing its database reference can leave an unreferenced object. With all writers stopped, compare UUIDs against `stored_images.object_key` and `storage_deletions.object_key`. Investigate discrepancies against the backups before removing anything. Monitor disk usage, storage errors and the deletion backlog.
+A crash between writing a file and committing its database reference can leave an unreferenced object. With all writers stopped, compare UUIDs against `stored_images.object_key`, `report_recordings.object_key` and `storage_deletions.object_key`. Investigate discrepancies against the backups before removing anything. Monitor disk usage, storage errors and the deletion backlog.

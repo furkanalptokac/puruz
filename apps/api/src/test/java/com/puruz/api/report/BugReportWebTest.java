@@ -129,7 +129,7 @@ class BugReportWebTest {
                 "Chrome",
                 "buyer@example.com",
                 Instant.now(),
-                Instant.now(), false, true, null
+                Instant.now(), false, false, true, null
         );
         when(bugReportService.listReports(userId, projectId, ReportStatus.OPEN, 0, 20))
                 .thenReturn(new PageResponse<>(List.of(item), 0, 20, 1, 1));
@@ -217,7 +217,7 @@ class BugReportWebTest {
         var diagnostics = new ReportDiagnostics(null, List.of(), List.of(event));
         when(bugReportService.getReport(userId, projectId, reportId))
                 .thenReturn(new BugReportResponse(reportId, projectId, "Checkout", "Payment failed", ReportStatus.OPEN,
-                        ReportSeverity.MEDIUM, null, null, null, Instant.now(), Instant.now(), false, true, diagnostics));
+                        ReportSeverity.MEDIUM, null, null, null, Instant.now(), Instant.now(), false, false, true, diagnostics));
         mockMvc.perform(get("/api/v1/projects/{projectId}/reports/{reportId}", projectId, reportId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())
@@ -267,6 +267,37 @@ class BugReportWebTest {
         mockMvc.perform(multipart("/api/v1/ingest").file(json)).andExpect(status().isBadRequest());
         mockMvc.perform(multipart("/api/v1/ingest").file(oversized).file(file))
                 .andExpect(status().isPayloadTooLarge());
+    }
+
+    @Test
+    void recordingUploadsRejectDuplicateAndMixedAttachments() throws Exception {
+        var json = new MockMultipartFile("report", "report.json", "application/json",
+                "{\"title\":\"Checkout\",\"description\":\"Payment failed\"}".getBytes());
+        var video = new MockMultipartFile("recording", "screen.webm", "video/webm", new byte[]{1});
+        var image = new MockMultipartFile("screenshot", "image.png", "image/png", new byte[]{1});
+        mockMvc.perform(multipart("/api/v1/ingest").file(json).file(video).file(image))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_RECORDING"));
+        mockMvc.perform(multipart("/api/v1/ingest").file(json).file(video).file(video))
+                .andExpect(status().isBadRequest());
+        org.mockito.Mockito.verifyNoInteractions(bugReportService);
+    }
+
+    @Test
+    void recordingReadRequiresAuthenticationAndDisablesCaching() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID reportId = UUID.randomUUID();
+        String path = "/api/v1/projects/" + projectId + "/reports/" + reportId + "/recording";
+        when(jwtService.parseToken("valid-token"))
+                .thenReturn(Optional.of(new AuthenticatedUser(userId, "dev@example.org")));
+        byte[] bytes = {1, 2, 3};
+        when(bugReportService.getRecording(userId, projectId, reportId)).thenReturn(bytes);
+        mockMvc.perform(get(path).header("X-Puruz-Key", "pk_test")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isOk()).andExpect(content().bytes(bytes))
+                .andExpect(content().contentType("video/webm"))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
     }
 
     @Test

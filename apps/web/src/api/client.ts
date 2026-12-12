@@ -38,7 +38,7 @@ interface RequestOptions {
   body?: unknown;
   auth?: boolean;
   signal?: AbortSignal;
-  responseType?: 'image';
+  responseType?: 'image' | 'video';
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -68,6 +68,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const contentType = response.headers.get('content-type') ?? '';
+  if (response.ok && options.responseType === 'video') {
+    if (!/^video\/webm(;|$)/i.test(contentType)) throw new Error('Invalid recording response');
+    return await response.blob() as T;
+  }
   if (response.ok && options.responseType === 'image') {
     if (!/^image\/(png|jpeg)(;|$)/i.test(contentType)) throw new Error('Invalid screenshot response');
     return await response.blob() as T;

@@ -1,6 +1,8 @@
 package com.puruz.api.image;
 
+import com.puruz.api.storage.StoredFile;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -30,17 +32,8 @@ public class StoredImage {
     @Column(columnDefinition = "bytea")
     private byte[] content;
 
-    @Column(name = "storage_provider", length = 16)
-    private String provider;
-
-    @Column(name = "object_key", unique = true)
-    private UUID objectKey;
-
-    @Column(name = "size_bytes")
-    private Integer sizeBytes;
-
-    @Column(length = 64)
-    private String sha256;
+    @Embedded
+    private StoredFile file;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
@@ -59,19 +52,13 @@ public class StoredImage {
         return image;
     }
 
-    void attach(String mediaType, String provider, UUID key, int size, String sha256) {
+    void attach(String mediaType, StoredFile file) {
         this.mediaType = mediaType;
-        this.provider = provider;
-        this.objectKey = key;
-        this.sizeBytes = size;
-        this.sha256 = sha256;
+        this.file = file;
         this.content = null;
     }
 
     public String getMediaType() { return mediaType; }
     byte[] getLegacyContent() { return content; }
-    String getProvider() { return provider; }
-    UUID getObjectKey() { return objectKey; }
-    int getSizeBytes() { return sizeBytes; }
-    String getSha256() { return sha256; }
+    StoredFile getFile() { return file; }
 }

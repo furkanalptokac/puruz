@@ -30,6 +30,12 @@ export function getProjectReport(projectId: string, reportId: string, signal: Ab
   return apiRequest<BugReportResponse>(`/api/v1/projects/${projectId}/reports/${reportId}`, { signal });
 }
 
+export function getReportRecording(projectId: string, reportId: string, signal: AbortSignal) {
+  return apiRequest<Blob>(`/api/v1/projects/${projectId}/reports/${reportId}/recording`, {
+    signal, responseType: 'video',
+  });
+}
+
 export function getReportScreenshot(projectId: string, reportId: string, signal: AbortSignal) {
   return apiRequest<Blob>('/api/v1/projects/' + projectId + '/reports/' + reportId + '/screenshot', {
     signal, responseType: 'image',

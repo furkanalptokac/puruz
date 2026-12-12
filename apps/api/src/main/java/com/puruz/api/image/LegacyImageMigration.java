@@ -38,9 +38,11 @@ public class LegacyImageMigration implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         if (Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM stored_images WHERE storage_provider <> ?)",
-                Boolean.class, files.provider()))) {
-            throw new IllegalStateException("Existing images use another provider. See docs/storage.md before switching.");
+                """
+                SELECT EXISTS (SELECT 1 FROM stored_images WHERE storage_provider <> ?)
+                    OR EXISTS (SELECT 1 FROM report_recordings WHERE storage_provider <> ?)
+                """, Boolean.class, files.provider(), files.provider()))) {
+            throw new IllegalStateException("Existing files use another provider. See docs/storage.md before switching.");
         }
         log.info("Private file storage provider: {}", files.provider());
         try {

@@ -8,6 +8,7 @@ import com.puruz.api.image.StoredImage;
 import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
 import com.puruz.api.project.ProjectService;
+import com.puruz.api.storage.VerifiedStorage;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
 import com.puruz.api.report.BugReportDtos.IngestReportRequest;
 import com.puruz.api.report.BugReportDtos.IngestReportResponse;
@@ -29,15 +30,21 @@ public class BugReportService {
     private final ProjectService projectService;
     private final StoredImageRepository images;
     private final ImageStorage storage;
+    private final RecordingRepository recordings;
+    private final VerifiedStorage files;
 
     public BugReportService(
             BugReportRepository bugReportRepository,
             ProjectService projectService,
             StoredImageRepository images,
-            ImageStorage storage
+            ImageStorage storage,
+            RecordingRepository recordings,
+            VerifiedStorage files
     ) {
         this.images = images;
         this.storage = storage;
+        this.recordings = recordings;
+        this.files = files;
         this.bugReportRepository = bugReportRepository;
         this.projectService = projectService;
     }
@@ -61,7 +68,9 @@ public class BugReportService {
             MultipartFile attachment
     ) {
         Project project = projectService.getWidgetProjectOrThrow(publicKey, requestOrigin);
-        Screenshot screenshot = attachment == null ? null : Screenshot.validate(attachment);
+        boolean isRecording = attachment != null && "recording".equals(attachment.getName());
+        byte[] recording = isRecording ? ScreenRecording.validate(attachment) : null;
+        Screenshot screenshot = attachment == null || isRecording ? null : Screenshot.validate(attachment);
 
         boolean include = !Boolean.FALSE.equals(request.includeDiagnostics());
         String effectiveUserAgent = cleanOptional(request.userAgent());
@@ -87,7 +96,18 @@ public class BugReportService {
             storage.write(image, screenshot.mediaType(), screenshot.content());
             images.save(image);
         }
+        if (recording != null) {
+            recordings.save(new ReportRecording(saved.getId(), files.write("video/webm", recording)));
+        }
         return IngestReportResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] getRecording(UUID ownerId, UUID projectId, UUID reportId) {
+        projectService.getOwnedProjectOrThrow(ownerId, projectId);
+        var recording = recordings.findForProject(projectId, reportId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.RECORDING_NOT_FOUND));
+        return files.read(recording.getFile());
     }
 
     @Transactional(readOnly = true)

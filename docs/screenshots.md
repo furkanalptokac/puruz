@@ -1,5 +1,7 @@
 # Screenshots and image storage
 
+A report can include one screenshot or one [short screen recording](screen-recordings.md).
+
 ## Reporting a bug
 
 Choose **Screenshot** and approve a source in the browser. The widget asks the browser to [include the current tab](https://developer.chrome.com/docs/web-platform/screen-sharing-controls) and show it first. Select **This Tab** or the tab with the page you are reporting. The available choices depend on the browser.
@@ -33,12 +35,12 @@ curl https://api.example.org/api/v1/ingest \
 
 The API checks the decoded image format and dimensions and re-encodes pixels without the original metadata or filename. The stored image must fit within 3 MiB. The API writes and verifies the image before committing the report and its file reference together. A storage failure returns `503` and rolls back the report. The public `201` response contains only the report ID, status and creation timestamp.
 
-Invalid or duplicate images return `400`. Oversized data returns `413`. An invalid project key, disallowed origin or exhausted rate limit returns `401`, `403` or `429` respectively. The whole multipart request is limited to 3300 KiB, including boundaries and part headers. Configure any reverse proxy to accept this size.
+Invalid or duplicate images return `400`. Oversized data returns `413`. An invalid project key, disallowed origin or exhausted rate limit returns `401`, `403` or `429` respectively. The whole multipart request is limited to 10400 KiB, including boundaries and part headers. Configure any reverse proxy to accept this size.
 
 Owner report list, detail and status responses include `hasScreenshot`. To read the image, call `GET /api/v1/projects/{projectId}/reports/{reportId}/screenshot` with the owner's bearer token. A successful response contains raw PNG or JPEG bytes, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Missing authentication returns `401`. Missing or unowned projects, mismatched reports and absent attachments return `404`. The public project key cannot read images.
 
 ## Deployment and backups
 
-Deploy the API first so Flyway can apply V8 and V9. Rebuild the [widget and any framework integrations](widget-integrations.md) and update the dashboard. Sites using a content security policy should permit `blob:` in `img-src` for local previews.
+Deploy the API first so Flyway can apply V8 through V10. Rebuild the [widget and any framework integrations](widget-integrations.md) and update the dashboard. Sites using a content security policy should permit `blob:` in `img-src` for local previews.
 
 The API stores screenshots and profile photos in a private directory by default. A private S3-compatible bucket is optional. Back up PostgreSQL and the files together. See [Private file storage](storage.md) for the migration, volume configuration, integrity checks, access rules and deletion policy.

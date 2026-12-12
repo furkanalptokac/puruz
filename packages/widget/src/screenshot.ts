@@ -1,4 +1,5 @@
 import type { messages } from './i18n';
+import { canRecordScreen, recordScreen } from './recording.js';
 
 const mb = 1024 * 1024;
 const maxSide = 2560;
@@ -80,16 +81,17 @@ async function captureFrame(wrapper: HTMLElement, signal: AbortSignal) {
   }
 }
 
-export function reportBody(payload: object, image?: Blob) {
+export function reportBody(payload: object, attachment?: Blob) {
   const json = JSON.stringify(payload);
-  if (!image) return json;
+  if (!attachment) return json;
   const data = new FormData();
   data.append('report', new Blob([json], { type: 'application/json' }), 'report.json');
-  data.append('screenshot', image, image.type === 'image/png' ? 'screenshot.png' : 'screenshot.jpg');
+  if (attachment.type === 'video/webm') data.append('recording', attachment, 'recording.webm');
+  else data.append('screenshot', attachment, attachment.type === 'image/png' ? 'screenshot.png' : 'screenshot.jpg');
   return data;
 }
 
-export function createScreenshot(form: HTMLFormElement, wrapper: HTMLElement, text: typeof messages.en,
+export function createAttachment(form: HTMLFormElement, wrapper: HTMLElement, text: typeof messages.en,
   submit: HTMLButtonElement, signal?: AbortSignal) {
   const section = form.querySelector<HTMLElement>('.pp-attachment')!;
   const input = section.querySelector('input')!;
@@ -98,14 +100,31 @@ export function createScreenshot(form: HTMLFormElement, wrapper: HTMLElement, te
   const remove = section.querySelector<HTMLButtonElement>('.pp-remove')!;
   const preview = section.querySelector<HTMLButtonElement>('.pp-preview')!;
   const picture = preview.querySelector('img')!;
+  const video = section.querySelector('video')!;
+  const record = section.querySelector<HTMLButtonElement>('.pp-record')!;
+  const canRecord = Boolean(signal && canRecordScreen());
+  record.hidden = !canRecord;
   const status = section.querySelector<HTMLElement>('[role=status]')!;
   const canCapture = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
   capture.hidden = !canCapture;
-  let image: Blob | undefined;
+  let attachment: Blob | undefined;
+  let attempt: AbortController | undefined;
   let url: string | undefined;
 
   function clear() {
-    image = undefined;
+    attachment = undefined;
+    if (!video.hidden) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.hidden = true;
+    }
+    capture.hidden = !canCapture;
+    upload.hidden = false;
+    record.hidden = !canRecord;
+    record.querySelector('span')!.textContent = text.recordScreen;
+    remove.title = text.removeImage;
+    remove.setAttribute('aria-label', text.removeImage);
     picture.removeAttribute('src');
     if (url) URL.revokeObjectURL(url);
     url = undefined;
@@ -116,7 +135,7 @@ export function createScreenshot(form: HTMLFormElement, wrapper: HTMLElement, te
   }
 
   function lock(busy: boolean) {
-    upload.disabled = capture.disabled = remove.disabled = busy;
+    record.disabled = upload.disabled = capture.disabled = remove.disabled = busy;
   }
 
   async function prepare(file?: File) {
@@ -132,7 +151,8 @@ export function createScreenshot(form: HTMLFormElement, wrapper: HTMLElement, te
       if (signal.aborted) return;
       const next = URL.createObjectURL(blob);
       clear();
-      image = blob;
+      attachment = blob;
+      record.hidden = true;
       url = next;
       picture.src = next;
       preview.hidden = remove.hidden = false;
@@ -146,11 +166,60 @@ export function createScreenshot(form: HTMLFormElement, wrapper: HTMLElement, te
     }
   }
 
+  async function startRecording() {
+    if (!signal || signal.aborted || submit.disabled || !canRecord) return;
+    lock(true);
+    submit.disabled = true;
+    video.pause();
+    attempt = new AbortController();
+    status.textContent = text.choosingScreen;
+    try {
+      const blob = await recordScreen(wrapper, attempt.signal);
+      if (!blob || signal.aborted || attempt.signal.aborted) {
+        status.textContent = attachment ? text.checkImage : '';
+        return;
+      }
+      const next = URL.createObjectURL(blob);
+      clear();
+      url = next;
+      attachment = blob;
+      upload.hidden = capture.hidden = true;
+      video.hidden = remove.hidden = false;
+      video.src = next;
+      remove.title = text.removeRecording;
+      remove.setAttribute('aria-label', text.removeRecording);
+      record.querySelector('span')!.textContent = text.recordAgain;
+      status.textContent = text.checkImage;
+    } catch (error) {
+      const canceled = attempt.signal.aborted || (error instanceof DOMException && error.name === 'NotAllowedError');
+      status.textContent = canceled ? (attachment ? text.checkImage : '') : text.recordingFailed;
+    } finally {
+      attempt = undefined;
+      lock(false);
+      submit.disabled = false;
+      if (!signal.aborted && wrapper.querySelector('.pp-panel.open')) {
+        (video.hidden ? record : video).focus({ preventScroll: true });
+        section.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  function onClose() {
+    attempt?.abort();
+    video.pause();
+  }
+
   if (signal) {
-    signal.addEventListener('abort', clear, { once: true });
+    signal.addEventListener('abort', () => { onClose(); clear(); }, { once: true });
+    record.addEventListener('click', () => void startRecording());
+    video.addEventListener('error', () => {
+      if (video.hidden) return;
+      clear();
+      status.textContent = text.recordingFailed;
+    });
     form.addEventListener('reset', clear);
     picture.addEventListener('error', () => {
-      if (!url) return;
+      if (!url || preview.hidden) return;
       clear();
       status.textContent = text.previewFailed;
     });
@@ -161,12 +230,16 @@ export function createScreenshot(form: HTMLFormElement, wrapper: HTMLElement, te
       input.value = '';
       if (file) void prepare(file);
     });
-    remove.addEventListener('click', () => { clear(); upload.focus(); });
+    remove.addEventListener('click', () => {
+      const focus = video.hidden ? upload : record;
+      clear();
+      focus.focus();
+    });
     preview.addEventListener('click', () => {
       preview.setAttribute('aria-expanded', String(preview.getAttribute('aria-expanded') !== 'true'));
     });
   } else {
     lock(true);
   }
-  return { lock, body: (payload: object) => reportBody(payload, image) };
+  return { lock, onClose, body: (payload: object) => reportBody(payload, attachment) };
 }

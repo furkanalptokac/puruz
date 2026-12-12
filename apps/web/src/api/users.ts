@@ -14,3 +14,13 @@ export function changePassword(payload: ChangePasswordRequest): Promise<void> {
     body: payload,
   });
 }
+
+export function requestEmailChange(email: string, currentPassword: string): Promise<void> {
+  return apiRequest('/api/v1/users/me/email-changes', {
+    method: 'POST', body: { email, currentPassword },
+  });
+}
+
+export function confirmEmailChange(token: string): Promise<void> {
+  return apiRequest('/api/v1/email-changes/confirm', { method: 'POST', auth: false, body: { token } });
+}

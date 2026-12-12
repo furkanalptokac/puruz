@@ -1,12 +1,10 @@
+import { useToast } from '../../components/Toast';
 import {
   ArrowLeft,
-  Check,
   Clock,
   Code2,
-  Copy,
   Globe,
   Inbox,
-  KeyRound,
   Mail,
   Monitor,
   RefreshCw,
@@ -40,11 +38,18 @@ const FILTER_TABS: Array<{ label: string; value: ReportStatus | 'ALL' }> = [
   { label: 'Closed', value: 'CLOSED' },
 ];
 
+const reportDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+function displayLabel(value: ReportStatus | BugReportResponse['severity']) {
+  return value[0] + value.slice(1).toLowerCase().replace('_', ' ');
+}
+
 export function ReportBoard({
   project,
   onProjectUpdated,
   onProjectDeleted,
 }: ReportBoardProps) {
+  const notify = useToast();
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<BugReportResponse> | null>(null);
@@ -52,7 +57,6 @@ export function ReportBoard({
   const [error, setError] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [busyReportId, setBusyReportId] = useState<string | null>(null);
-  const [keyCopied, setKeyCopied] = useState(false);
   const [embedModalOpen, setEmbedModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [pendingDeleteReport, setPendingDeleteReport] = useState<BugReportResponse | null>(null);
@@ -89,6 +93,7 @@ export function ReportBoard({
     setError(null);
     try {
       const updated = await updateReportStatus(project.id, reportId, nextStatus);
+      notify(`Report marked ${displayLabel(updated.status).toLowerCase()}.`);
       setData((prev) =>
         prev
           ? {
@@ -114,6 +119,7 @@ export function ReportBoard({
     setError(null);
     try {
       await deleteReport(project.id, reportId);
+      notify('Report deleted.');
       setPendingDeleteReport(null);
       if (selectedReportId === reportId) {
         setSelectedReportId(null);
@@ -127,40 +133,15 @@ export function ReportBoard({
     }
   }
 
-  async function handleCopyKey() {
-    try {
-      await navigator.clipboard.writeText(project.publicKey);
-      setKeyCopied(true);
-      window.setTimeout(() => setKeyCopied(false), 1800);
-    } catch {
-      setKeyCopied(false);
-    }
-  }
 
   const selectedReport =
     data?.items.find((item) => item.id === selectedReportId) ?? data?.items[0] ?? null;
 
-  const shortKey = `${project.publicKey.slice(0, 10)}…${project.publicKey.slice(-4)}`;
 
   return (
     <section className="board">
       <header className="board-header">
-        <div className="board-header-left">
-          <div className="board-heading"><p>{project.name}</p><h1 className="board-title">Report inbox</h1></div>
-          <div className="board-key-chip" title={project.publicKey}>
-            <KeyRound size={12} strokeWidth={2} aria-hidden="true" />
-            <span>{shortKey}</span>
-            <button
-              type="button"
-              className="chip-icon-btn"
-              onClick={() => void handleCopyKey()}
-              aria-label={keyCopied ? 'Public key copied' : 'Copy public key'}
-              title={keyCopied ? 'Copied!' : 'Copy public key'}
-            >
-              {keyCopied ? <Check size={13} strokeWidth={2.4} /> : <Copy size={13} strokeWidth={2} />}
-            </button>
-          </div>
-        </div>
+        <h1 className="board-title board-heading">{project.name}</h1>
 
         <div className="board-toolbar">
           <button
@@ -175,16 +156,6 @@ export function ReportBoard({
           <button
             type="button"
             className="icon-btn"
-            onClick={() => void loadReports()}
-            disabled={loading}
-            aria-label="Refresh reports"
-            title="Refresh reports"
-          >
-            <RefreshCw size={15} strokeWidth={2} className={loading ? 'spin' : undefined} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
             onClick={() => setSettingsModalOpen(true)}
             aria-label="Project settings"
             title="Project settings"
@@ -194,6 +165,30 @@ export function ReportBoard({
         </div>
       </header>
 
+      <dl className="project-facts">
+        <div>
+          <dt>Allowed origins</dt>
+          <dd>{project.allowedOrigins?.trim() || 'Any origin'}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd><time dateTime={project.createdAt}>{reportDate.format(new Date(project.createdAt))}</time></dd>
+        </div>
+      </dl>
+
+      <div className="inbox-heading">
+        <h2>Report inbox</h2>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => void loadReports()}
+          disabled={loading}
+          aria-label="Refresh reports"
+          title="Refresh reports"
+        >
+          <RefreshCw size={15} strokeWidth={2} className={loading ? 'spin' : undefined} />
+        </button>
+      </div>
       <div className="filter-bar" role="tablist" aria-label="Filter reports by status">
         {FILTER_TABS.map((tab) => (
           <button
@@ -258,15 +253,14 @@ export function ReportBoard({
                   <div className="report-row-top">
                     <span className="report-row-title">{report.title}</span>
                     <span className={`badge severity-${report.severity.toLowerCase()}`}>
-                      {report.severity}
+                      {displayLabel(report.severity)}
                     </span>
                   </div>
-                  <p className="report-row-desc">{report.description}</p>
                   <div className="report-row-meta">
                     <span className={`badge status-${report.status.toLowerCase()}`}>
-                      {report.status.replace('_', ' ')}
+                      {displayLabel(report.status)}
                     </span>
-                    <span>{new Date(report.createdAt).toLocaleString()}</span>
+                    <time dateTime={report.createdAt}>{reportDate.format(new Date(report.createdAt))}</time>
                   </div>
                 </button>
               );
@@ -303,10 +297,7 @@ export function ReportBoard({
               <div className="detail-header">
                 <div className="detail-badges">
                   <span className={`badge severity-${selectedReport.severity.toLowerCase()}`}>
-                    {selectedReport.severity}
-                  </span>
-                  <span className={`badge status-${selectedReport.status.toLowerCase()}`}>
-                    {selectedReport.status.replace('_', ' ')}
+                    {displayLabel(selectedReport.severity)} priority
                   </span>
                 </div>
                 <div className="detail-actions">
@@ -322,7 +313,7 @@ export function ReportBoard({
                     >
                       {STATUS_OPTIONS.map((option) => (
                         <option key={option} value={option}>
-                          {option.replace('_', ' ')}
+                          {displayLabel(option)}
                         </option>
                       ))}
                     </select>

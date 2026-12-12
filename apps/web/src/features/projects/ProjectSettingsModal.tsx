@@ -1,3 +1,4 @@
+import { useToast } from '../../components/Toast';
 import { Modal } from '../../components/Modal';
 import { Check, Copy, KeyRound, RefreshCw, Settings, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ export function ProjectSettingsModal({
   onProjectUpdated,
   onProjectDeleted,
 }: ProjectSettingsModalProps) {
+  const notify = useToast();
   const [name, setName] = useState(project.name);
   const [allowedOrigins, setAllowedOrigins] = useState(project.allowedOrigins ?? '');
   const [saving, setSaving] = useState(false);
@@ -29,7 +31,6 @@ export function ProjectSettingsModal({
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
@@ -39,7 +40,6 @@ export function ProjectSettingsModal({
     setName(project.name);
     setAllowedOrigins(project.allowedOrigins ?? '');
     setError(null);
-    setSuccess(null);
     setCopied(false);
     setConfirmRotateOpen(false);
     setConfirmDeleteOpen(false);
@@ -55,7 +55,6 @@ export function ProjectSettingsModal({
     event.preventDefault();
     setSaving(true);
     setError(null);
-    setSuccess(null);
 
     try {
       const updated = await updateProject(project.id, {
@@ -63,7 +62,7 @@ export function ProjectSettingsModal({
         allowedOrigins: allowedOrigins.trim() || undefined,
       });
       onProjectUpdated(updated);
-      setSuccess('Project settings saved.');
+      notify('Project settings saved.');
     } catch (err) {
       if (err instanceof ApiError) {
         const firstField = Object.values(err.fieldErrors)[0];
@@ -81,12 +80,11 @@ export function ProjectSettingsModal({
   async function handleRotateKey() {
     setRotating(true);
     setError(null);
-    setSuccess(null);
     try {
       const updated = await rotateProjectKey(project.id);
       onProjectUpdated(updated);
       setConfirmRotateOpen(false);
-      setSuccess('Public key rotated. Update your embedded widget with the new key.');
+      notify('Public key rotated. Update your embedded widget with the new key.');
     } catch (err) {
       setConfirmRotateOpen(false);
       setError(err instanceof Error ? err.message : 'Could not rotate public key.');
@@ -100,6 +98,7 @@ export function ProjectSettingsModal({
     setError(null);
     try {
       await deleteProject(project.id);
+      notify('Project deleted.');
       setConfirmDeleteOpen(false);
       onProjectDeleted(project.id);
       onClose();
@@ -114,6 +113,7 @@ export function ProjectSettingsModal({
   async function handleCopyKey() {
     try {
       await navigator.clipboard.writeText(project.publicKey);
+      notify('Public key copied.');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -125,7 +125,7 @@ export function ProjectSettingsModal({
     <>
       <Modal
         onDismiss={() => { if (!busy) onClose(); }}
-        className="modal-dialog modal-dialog-md"
+        className="modal-dialog project-dialog"
           role="dialog"
           aria-modal="true"
           aria-labelledby="project-settings-title"
@@ -140,7 +140,7 @@ export function ProjectSettingsModal({
                   Project settings
                 </h2>
                 <p className="modal-subtitle">
-                  Configure origins, rotate your public ingest key, or remove this project.
+                  {project.name}
                 </p>
               </div>
             </div>
@@ -214,7 +214,7 @@ export function ProjectSettingsModal({
               </div>
               <div className="settings-row-split">
                 <span className="field-hint">
-                  If this key is abused by spam, rotate it to immediately revoke the old key.
+                  Rotating the key revokes the current one. Update your widget after rotation.
                 </span>
                 <button
                   type="button"
@@ -251,11 +251,6 @@ export function ProjectSettingsModal({
             {error && (
               <div className="alert-error" role="alert">
                 {error}
-              </div>
-            )}
-            {success && (
-              <div className="alert-success" role="status">
-                {success}
               </div>
             )}
           </div>

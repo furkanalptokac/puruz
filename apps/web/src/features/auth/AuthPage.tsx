@@ -1,3 +1,4 @@
+import { useToast } from '../../components/Toast';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../api/client';
@@ -8,6 +9,7 @@ import { useAuth } from './AuthContext';
 type AuthMode = 'login' | 'register';
 
 export function AuthPage() {
+  const notify = useToast();
   const { login, register } = useAuth();
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
@@ -26,8 +28,10 @@ export function AuthPage() {
     try {
       if (mode === 'login') {
         await login({ email, password });
+        notify('Signed in.');
       } else {
         await register({ email, password, displayName });
+        notify('Account created.');
       }
     } catch (err) {
       if (err instanceof ApiError) {
@@ -60,27 +64,6 @@ export function AuthPage() {
           <div className="auth-heading">
             <h1>{mode === 'login' ? 'Sign in to Pürüz' : 'Create an account'}</h1>
           </div>
-          <div className="segmented-tabs" role="tablist" aria-label="Authentication mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              className={mode === 'login' ? 'tab-btn active' : 'tab-btn'}
-              onClick={() => switchMode('login')}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              className={mode === 'register' ? 'tab-btn active' : 'tab-btn'}
-              onClick={() => switchMode('register')}
-            >
-              Create account
-            </button>
-          </div>
-
           <form className="auth-form-body" onSubmit={handleSubmit}>
             <div className="auth-fields-slot">
               {mode === 'register' && (
@@ -145,6 +128,13 @@ export function AuthPage() {
                   : 'Create account'}
             </button>
           </form>
+          <p className="auth-mode-switch">
+            {mode === 'login' ? 'New to Pürüz?' : 'Already have an account?'}{' '}
+            <button type="button" disabled={submitting}
+              onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>
+              {mode === 'login' ? 'Create an account' : 'Sign in'}
+            </button>
+          </p>
       </main>
     </div>
   );

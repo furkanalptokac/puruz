@@ -1,3 +1,4 @@
+import { useToast } from '../../components/Toast';
 import { Modal } from '../../components/Modal';
 import { Check, Code2, Copy, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -13,6 +14,7 @@ interface EmbedCodeModalProps {
 type EmbedTab = 'html' | 'react';
 
 export function EmbedCodeModal({ open, project, onClose }: EmbedCodeModalProps) {
+  const notify = useToast();
   const [tab, setTab] = useState<EmbedTab>('html');
   const [copied, setCopied] = useState(false);
 
@@ -49,6 +51,7 @@ export function App() {
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(activeSnippet);
+      notify('Install snippet copied.');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {

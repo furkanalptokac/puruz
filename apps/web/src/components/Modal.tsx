@@ -1,3 +1,4 @@
+import { ToastRegion } from './Toast';
 import { useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
 
@@ -23,6 +24,7 @@ export function Modal({ onDismiss, children, ...props }: Props) {
       }}
     >
       {children}
+      <ToastRegion />
     </dialog>
   );
 }

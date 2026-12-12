@@ -1,0 +1,39 @@
+import { CheckCircle2 } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+
+const NotifyContext = createContext<((text: string) => void) | null>(null);
+const MessageContext = createContext<{ text: string } | null>(null);
+
+export function useToast() {
+  const notify = useContext(NotifyContext);
+  if (!notify) throw new Error('useToast requires ToastProvider');
+  return notify;
+}
+
+export function ToastRegion() {
+  const message = useContext(MessageContext);
+  return (
+    <div className="toast-region" role="status" aria-atomic="true">
+      {message && <div className="toast"><CheckCircle2 size={17} aria-hidden="true" />{message.text}</div>}
+    </div>
+  );
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [message, setMessage] = useState<{ text: string } | null>(null);
+  const notify = useCallback((text: string) => setMessage({ text }), []);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  return (
+    <NotifyContext.Provider value={notify}>
+      <MessageContext.Provider value={message}>
+        {children}
+        <ToastRegion />
+      </MessageContext.Provider>
+    </NotifyContext.Provider>
+  );
+}

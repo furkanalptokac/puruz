@@ -1,3 +1,5 @@
+import { ConfirmEmailPage } from './features/account/ConfirmEmailPage';
+import { ToastProvider, useToast } from './components/Toast';
 import { LogOut, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { createProject, listProjects } from './api/projects';
@@ -15,6 +17,7 @@ import { ThemeToggle } from './features/theme/ThemeToggle';
 import type { ProjectResponse } from './types/api';
 
 function DashboardShell() {
+  const notify = useToast();
   const { user, updateUser, logout } = useAuth();
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -52,6 +55,7 @@ function DashboardShell() {
     });
     setProjects((prev) => [created, ...prev]);
     setSelectedProjectId(created.id);
+    notify('Project created.');
   }
 
   function handleProjectUpdated(updated: ProjectResponse) {
@@ -166,6 +170,7 @@ function DashboardShell() {
         onConfirm={() => {
           setLogoutConfirmOpen(false);
           logout();
+          notify('Signed out.');
         }}
         onCancel={() => setLogoutConfirmOpen(false)}
       />
@@ -175,6 +180,9 @@ function DashboardShell() {
 
 function AppContent() {
   const { user, loading } = useAuth();
+
+  const [confirmation] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('confirm-email'));
+  if (confirmation !== null) return <ConfirmEmailPage token={confirmation} />;
 
   if (loading) {
     return (
@@ -191,7 +199,7 @@ export function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <AppContent />
+        <ToastProvider><AppContent /></ToastProvider>
       </AuthProvider>
     </ThemeProvider>
   );

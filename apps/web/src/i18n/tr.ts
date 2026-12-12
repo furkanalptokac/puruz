@@ -9,6 +9,7 @@ export const tr = {
     USER_NOT_FOUND: 'Kullanıcı bulunamadı.',
     PROJECT_NOT_FOUND: 'Proje bulunamadı.',
     REPORT_NOT_FOUND: 'Hata bildirimi bulunamadı.',
+    STORAGE_UNAVAILABLE: 'Dosya depolama alanına şu anda ulaşılamıyor. Lütfen tekrar deneyin.',
     INVALID_AVATAR: 'PNG, JPEG veya WebP biçiminde bir fotoğraf seçin.',
     VERIFICATION_EXPIRED: 'Bu doğrulama bağlantısının süresi dolmuş veya bağlantı daha önce kullanılmış.',
     EMAIL_UNAVAILABLE: 'Bu değişiklik için bu e-posta adresini kullanamazsınız.',

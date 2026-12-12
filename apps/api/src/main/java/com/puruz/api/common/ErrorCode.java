@@ -19,6 +19,7 @@ public enum ErrorCode {
     INVALID_SCREENSHOT("Attach one valid PNG or JPEG image up to 2560 pixels per side"),
     SCREENSHOT_TOO_LARGE("Screenshot must not exceed 3 MiB"),
     SCREENSHOT_NOT_FOUND("Screenshot not found"),
+    STORAGE_UNAVAILABLE("File storage is temporarily unavailable. Please try again."),
     REPORT_TOO_LARGE("The report request must not exceed 96 KiB"),
     INGEST_LIMIT("Too many bug reports submitted. Please try again in a moment.");
 

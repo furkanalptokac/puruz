@@ -64,13 +64,13 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user);
-        return new AuthResponse(token, "Bearer", jwtService.getExpirationSeconds(), UserResponse.from(user, avatars.read(user)));
+        return new AuthResponse(token, "Bearer", jwtService.getExpirationSeconds(), UserResponse.from(user, avatars.readForSession(user)));
     }
 
     @Transactional(readOnly = true)
     public UserResponse getCurrentUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
-        return UserResponse.from(user, avatars.read(user));
+        return UserResponse.from(user, avatars.readForSession(user));
     }
 }

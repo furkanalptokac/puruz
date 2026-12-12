@@ -67,7 +67,8 @@ export function ProfileSettings({ user, onUserUpdated, onEditEmail, setBusy }: P
   const { error, setError } = useRequestError();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const busy = readingPhoto || saving;
-  const changed = displayName.trim() !== user.displayName || avatarUrl !== (user.avatarUrl ?? '');
+  const avatarChanged = avatarUrl !== (user.avatarUrl ?? '');
+  const changed = displayName.trim() !== user.displayName || avatarChanged;
 
   function discard() {
     setDisplayName(user.displayName);
@@ -116,7 +117,7 @@ export function ProfileSettings({ user, onUserUpdated, onEditEmail, setBusy }: P
     try {
       const updated = await updateProfile({
         displayName: displayName.trim(),
-        avatarUrl: avatarUrl.trim() || null,
+        ...(avatarChanged ? { avatarUrl: avatarUrl.trim() || null } : { keepAvatar: true }),
       });
       setDisplayName(updated.displayName);
       setAvatarUrl(updated.avatarUrl ?? '');

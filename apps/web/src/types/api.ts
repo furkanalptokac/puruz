@@ -17,6 +17,7 @@ export interface UserResponse {
 export interface UpdateProfileRequest {
   displayName: string;
   avatarUrl?: string | null;
+  keepAvatar?: boolean;
 }
 
 export interface ChangePasswordRequest {

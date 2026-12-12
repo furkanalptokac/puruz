@@ -27,8 +27,20 @@ public class StoredImage {
     @Column(name = "media_type", nullable = false, length = 32)
     private String mediaType;
 
-    @Column(nullable = false, columnDefinition = "bytea")
+    @Column(columnDefinition = "bytea")
     private byte[] content;
+
+    @Column(name = "storage_provider", length = 16)
+    private String provider;
+
+    @Column(name = "object_key", unique = true)
+    private UUID objectKey;
+
+    @Column(name = "size_bytes")
+    private Integer sizeBytes;
+
+    @Column(length = 64)
+    private String sha256;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
@@ -41,18 +53,25 @@ public class StoredImage {
         return image;
     }
 
-    public static StoredImage screenshot(UUID reportId, String mediaType, byte[] content) {
+    public static StoredImage screenshot(UUID reportId) {
         StoredImage image = new StoredImage();
         image.reportId = reportId;
-        image.replace(mediaType, content);
         return image;
     }
 
-    public void replace(String mediaType, byte[] content) {
+    void attach(String mediaType, String provider, UUID key, int size, String sha256) {
         this.mediaType = mediaType;
-        this.content = content;
+        this.provider = provider;
+        this.objectKey = key;
+        this.sizeBytes = size;
+        this.sha256 = sha256;
+        this.content = null;
     }
 
     public String getMediaType() { return mediaType; }
-    public byte[] getContent() { return content; }
+    byte[] getLegacyContent() { return content; }
+    String getProvider() { return provider; }
+    UUID getObjectKey() { return objectKey; }
+    int getSizeBytes() { return sizeBytes; }
+    String getSha256() { return sha256; }
 }

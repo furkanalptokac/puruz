@@ -34,6 +34,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Resource Not Found", ex);
     }
 
+    @ExceptionHandler(StorageUnavailableException.class)
+    public ProblemDetail handleStorageFailure(StorageUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", ex);
+    }
+
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", ex);

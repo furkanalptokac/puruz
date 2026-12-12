@@ -138,6 +138,7 @@
         {
           "name": "Update Profile & Avatar",
           "request": {
+            "description": "Use keepAvatar: true for name-only changes. Omit it and send an avatarUrl data URL to replace the photo or null to remove it.",
             "method": "PATCH",
             "header": [
               { "key": "Authorization", "value": "Bearer {{accessToken}}" },
@@ -145,7 +146,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Furkan Alp\",\n  \"avatarUrl\": null\n}"
+              "raw": "{\n  \"displayName\": \"Furkan Alp\",\n  \"keepAvatar\": true\n}"
             },
             "url": "{{baseUrl}}/api/v1/users/me"
           }

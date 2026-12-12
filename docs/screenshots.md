@@ -31,7 +31,7 @@ curl https://api.example.org/api/v1/ingest \
   -F 'screenshot=@screen.png;type=image/png'
 ```
 
-The API checks the decoded image format and dimensions and re-encodes pixels without the original metadata or filename. The stored image must fit within 3 MiB. The report and image are saved in the same transaction. The public `201` response contains only the report ID, status and creation timestamp.
+The API checks the decoded image format and dimensions and re-encodes pixels without the original metadata or filename. The stored image must fit within 3 MiB. The API writes and verifies the image before committing the report and its file reference together. A storage failure returns `503` and rolls back the report. The public `201` response contains only the report ID, status and creation timestamp.
 
 Invalid or duplicate images return `400`. Oversized data returns `413`. An invalid project key, disallowed origin or exhausted rate limit returns `401`, `403` or `429` respectively. The whole multipart request is limited to 3300 KiB, including boundaries and part headers. Configure any reverse proxy to accept this size.
 
@@ -39,10 +39,6 @@ Owner report list, detail and status responses include `hasScreenshot`. To read 
 
 ## Deployment and backups
 
-Deploy the API first so Flyway applies V8. Rebuild the [widget and any framework integrations](widget-integrations.md) and update the dashboard. No additional service, volume or environment variable is required. Sites using a content security policy should permit `blob:` in `img-src` for local previews.
+Deploy the API first so Flyway can apply V8 and V9. Rebuild the [widget and any framework integrations](widget-integrations.md) and update the dashboard. Sites using a content security policy should permit `blob:` in `img-src` for local previews.
 
-PostgreSQL stores images in `stored_images.content` as [binary data](https://www.postgresql.org/docs/16/datatype-binary.html). Each image belongs to exactly one user or report. Unique foreign keys enforce one avatar per user and one screenshot per report. Deleting a report or project removes its screenshots through cascading foreign keys. Replacing an avatar updates the existing image and removing it deletes the row.
-
-The profile API still accepts and returns `avatarUrl` data URLs. Existing inline images and legacy external URLs remain in `users.avatar_url` until replaced or removed. New avatar uploads are stored as binary data. The dashboard continues to crop profile photos to 160 × 160 pixels.
-
-Include the image table in database backups and restrict backup access. Deleted images may remain in earlier backups until the retention period ends. Monitor database size and restore time. If image volume starts to dominate backups, consider a private S3-compatible store with a coordinated backup and deletion policy.
+The API stores screenshots and profile photos in a private directory by default. A private S3-compatible bucket is optional. Back up PostgreSQL and the files together. See [Private file storage](storage.md) for the migration, volume configuration, integrity checks, access rules and deletion policy.

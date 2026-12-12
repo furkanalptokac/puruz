@@ -6,6 +6,7 @@ import com.puruz.api.common.ForbiddenException;
 import com.puruz.api.common.InvalidCredentialsException;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.ResourceNotFoundException;
+import com.puruz.api.image.ImageStorage;
 import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
 import com.puruz.api.project.ProjectRepository;
@@ -49,6 +50,9 @@ class BugReportServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private ImageStorage storage;
+
+    @Mock
     private StoredImageRepository images;
 
     private BugReportService bugReportService;
@@ -56,7 +60,7 @@ class BugReportServiceTest {
     @BeforeEach
     void setUp() {
         ProjectService projectService = new ProjectService(projectRepository, userRepository);
-        bugReportService = new BugReportService(bugReportRepository, projectService, images);
+        bugReportService = new BugReportService(bugReportRepository, projectService, images, storage);
     }
 
     @Test
@@ -124,7 +128,7 @@ class BugReportServiceTest {
 
         assertThatThrownBy(() -> bugReportService.getScreenshot(ownerId, projectId, UUID.randomUUID()))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verifyNoInteractions(images);
+        verifyNoInteractions(images, storage);
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.puruz.api.report;
 import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.ResourceNotFoundException;
+import com.puruz.api.image.ImageStorage;
 import com.puruz.api.image.StoredImage;
 import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
@@ -27,13 +28,16 @@ public class BugReportService {
     private final BugReportRepository bugReportRepository;
     private final ProjectService projectService;
     private final StoredImageRepository images;
+    private final ImageStorage storage;
 
     public BugReportService(
             BugReportRepository bugReportRepository,
             ProjectService projectService,
-            StoredImageRepository images
+            StoredImageRepository images,
+            ImageStorage storage
     ) {
         this.images = images;
+        this.storage = storage;
         this.bugReportRepository = bugReportRepository;
         this.projectService = projectService;
     }
@@ -79,7 +83,9 @@ public class BugReportService {
 
         BugReport saved = bugReportRepository.save(report);
         if (screenshot != null) {
-            images.save(StoredImage.screenshot(saved.getId(), screenshot.mediaType(), screenshot.content()));
+            StoredImage image = StoredImage.screenshot(saved.getId());
+            storage.write(image, screenshot.mediaType(), screenshot.content());
+            images.save(image);
         }
         return IngestReportResponse.from(saved);
     }
@@ -89,7 +95,7 @@ public class BugReportService {
         projectService.getOwnedProjectOrThrow(ownerId, projectId);
         StoredImage image = images.findScreenshot(projectId, reportId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SCREENSHOT_NOT_FOUND));
-        return new Screenshot(image.getMediaType(), image.getContent());
+        return new Screenshot(image.getMediaType(), storage.read(image));
     }
 
     @Transactional(readOnly = true)

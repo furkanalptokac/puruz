@@ -7,6 +7,7 @@ export const en = {
     USER_NOT_FOUND: 'User not found.',
     PROJECT_NOT_FOUND: 'Project not found.',
     REPORT_NOT_FOUND: 'Bug report not found.',
+    STORAGE_UNAVAILABLE: 'File storage is temporarily unavailable. Please try again.',
     INVALID_AVATAR: 'Choose a PNG, JPEG or WebP photo.',
     VERIFICATION_EXPIRED: 'This verification link has expired or was already used.',
     EMAIL_UNAVAILABLE: 'This email address cannot be used for this change.',

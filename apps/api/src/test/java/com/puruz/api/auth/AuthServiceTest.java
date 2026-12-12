@@ -5,6 +5,7 @@ import com.puruz.api.auth.AuthDtos.LoginRequest;
 import com.puruz.api.auth.AuthDtos.RegisterRequest;
 import com.puruz.api.common.ConflictException;
 import com.puruz.api.common.InvalidCredentialsException;
+import com.puruz.api.image.ImageStorage;
 import com.puruz.api.image.StoredImageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,9 @@ import static org.mockito.Mockito.when;
 class AuthServiceTest {
 
     @Mock
+    private ImageStorage storage;
+
+    @Mock
     private StoredImageRepository images;
 
     @Mock
@@ -44,7 +48,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, passwordEncoder, jwtService, new AvatarService(images));
+        authService = new AuthService(userRepository, passwordEncoder, jwtService, new AvatarService(images, storage));
     }
 
     @Test

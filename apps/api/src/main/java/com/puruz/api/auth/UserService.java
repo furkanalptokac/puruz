@@ -30,10 +30,10 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
 
-        String legacyAvatar = avatars.update(user, request.avatarUrl());
+        String legacyAvatar = request.keepAvatar() ? user.getAvatarUrl() : avatars.update(user, request.avatarUrl());
         user.updateProfile(request.displayName().trim(), legacyAvatar);
         User saved = userRepository.save(user);
-        return UserResponse.from(saved, avatars.read(saved));
+        return UserResponse.from(saved, request.keepAvatar() ? avatars.readForSession(saved) : avatars.read(saved));
     }
 
     @Transactional

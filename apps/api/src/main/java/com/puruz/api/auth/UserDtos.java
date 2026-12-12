@@ -13,7 +13,9 @@ public final class UserDtos {
             String displayName,
 
             @Size(max = 200000, message = "Avatar payload is too large")
-            String avatarUrl
+            String avatarUrl,
+
+            boolean keepAvatar
     ) {}
 
     public record ChangePasswordRequest(

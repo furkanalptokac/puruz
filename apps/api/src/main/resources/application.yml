@@ -43,6 +43,16 @@ management:
         include: health
 
 puruz:
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local-path: ${STORAGE_LOCAL_PATH:${user.home}/.puruz/uploads}
+    s3:
+      bucket: ${STORAGE_S3_BUCKET:}
+      region: ${STORAGE_S3_REGION:}
+      endpoint: ${STORAGE_S3_ENDPOINT:}
+      path-style: ${STORAGE_S3_PATH_STYLE:false}
+      access-key: ${STORAGE_S3_ACCESS_KEY:}
+      secret-key: ${STORAGE_S3_SECRET_KEY:}
   jwt:
     # Override via JWT_SECRET env var in production (must be at least 32 characters)
     secret: ${JWT_SECRET:puruz-local-dev-secret-change-in-production-min-32-chars}

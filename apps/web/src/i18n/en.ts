@@ -190,6 +190,7 @@ export const en = {
   displaySize: 'Screen',
   viewportSize: 'Viewport',
   general: 'General',
+  backToInstall: 'Back to widget installation',
   customizeWidget: 'Customize widget',
   preview: 'Live preview',
   previewHint: 'Sending is disabled in preview.',

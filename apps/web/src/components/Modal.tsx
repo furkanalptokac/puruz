@@ -1,4 +1,5 @@
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+import { IconButton } from './Button';
 import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
@@ -20,13 +21,14 @@ interface ModalProps {
   danger?: boolean;
   size?: keyof typeof sizes;
   busy?: boolean;
+  backLabel?: string;
   closeLabel?: string;
   onDismiss: () => void;
   children: ReactNode;
 }
 
 export function Modal({
-  title, description, icon, danger, size = 'default', busy, closeLabel,
+  title, description, icon, danger, size = 'default', busy, backLabel, closeLabel,
   onDismiss, children,
 }: ModalProps) {
   const { messages } = useI18n();
@@ -66,7 +68,11 @@ export function Modal({
     >
       <header className={`flex justify-between gap-3.5 border-b border-line ${header}`}>
         <div className={`flex min-w-0 gap-3 ${description ? 'items-start' : 'items-center'}`}>
-          {icon && (
+          {backLabel ? (
+            <IconButton className="mt-0.5" aria-label={backLabel} title={backLabel} onClick={onDismiss} disabled={busy}>
+              <ArrowLeft size={18} aria-hidden="true" />
+            </IconButton>
+          ) : icon && (
             <div aria-hidden="true" className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-[10px] border ${tone}`}>
               {icon}
             </div>

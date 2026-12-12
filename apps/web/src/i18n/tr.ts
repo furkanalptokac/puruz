@@ -192,6 +192,7 @@ export const tr = {
   displaySize: 'Ekran',
   viewportSize: 'Görünüm alanı',
   general: 'Genel',
+  backToInstall: 'Widget kurulumuna dön',
   customizeWidget: 'Widget’ı özelleştir',
   preview: 'Canlı önizleme',
   previewHint: 'Önizlemeden bildirim gönderilemez.',

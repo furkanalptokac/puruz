@@ -420,15 +420,13 @@ export function ReportBoard({
         open={embedModalOpen}
         project={project}
         onClose={() => setEmbedModalOpen(false)}
-        onCustomize={() => {
-          setEmbedModalOpen(false);
-          setSettingsTab('widget');
-        }}
+        onCustomize={() => setSettingsTab('widget')}
       />
 
       {settingsTab && (
         <ProjectSettingsModal
           initialTab={settingsTab}
+          fromInstall={embedModalOpen}
           project={project}
           onClose={() => setSettingsTab(null)}
           onProjectUpdated={onProjectUpdated}

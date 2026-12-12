@@ -20,6 +20,7 @@ const icons = { general: SlidersHorizontal, widget: MessageSquare, diagnostics: 
 
 interface ProjectSettingsModalProps {
   initialTab: 'general' | 'widget';
+  fromInstall: boolean;
   project: ProjectResponse;
   onClose: () => void;
   onProjectUpdated: (project: ProjectResponse) => void;
@@ -36,6 +37,7 @@ function joinOrigins(sites: string[]) {
 
 export function ProjectSettingsModal({
   initialTab,
+  fromInstall,
   project,
   onClose,
   onProjectUpdated,
@@ -163,6 +165,7 @@ export function ProjectSettingsModal({
         }
         icon={<Settings size={18} />}
         busy={busy}
+        backLabel={fromInstall ? messages.backToInstall : undefined}
         closeLabel={messages.closeProjectSettings}
         onDismiss={onClose}
       >

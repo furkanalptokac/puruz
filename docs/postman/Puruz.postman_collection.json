@@ -13,6 +13,49 @@
   ],
   "item": [
     {
+      "name": "Email changes",
+      "item": [
+        {
+          "name": "Request verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me/email-changes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"new@example.com\", \"currentPassword\": \"{{currentPassword}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Confirm new email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/email-changes/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"token\": \"{{emailVerificationToken}}\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Health",
       "item": [
         {
@@ -102,7 +145,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Furkan Alp\",\n  \"avatarUrl\": \"https://example.com/avatar.png\"\n}"
+              "raw": "{\n  \"displayName\": \"Furkan Alp\",\n  \"avatarUrl\": null\n}"
             },
             "url": "{{baseUrl}}/api/v1/users/me"
           }

@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "users")
 public class User {
 
@@ -48,6 +49,33 @@ public class User {
         this.displayName = displayName;
     }
 
+    @Column(name = "pending_email", length = 255)
+    private String pendingEmail;
+    @Column(name = "email_token_hash", length = 64)
+    private String emailTokenHash;
+    @Column(name = "email_token_expires_at")
+    private Instant emailTokenExpiresAt;
+
+    public Instant getEmailTokenExpiresAt() { return emailTokenExpiresAt; }
+    public String getPendingEmail() { return pendingEmail; }
+
+    public void requestEmailChange(String address, String hash, Instant expiresAt) {
+        pendingEmail = address;
+        emailTokenHash = hash;
+        emailTokenExpiresAt = expiresAt;
+    }
+
+    public void confirmEmailChange() {
+        email = pendingEmail;
+        clearEmailChange();
+    }
+
+    private void clearEmailChange() {
+        pendingEmail = null;
+        emailTokenHash = null;
+        emailTokenExpiresAt = null;
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
@@ -75,5 +103,6 @@ public class User {
 
     public void updatePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+        clearEmailChange();
     }
 }

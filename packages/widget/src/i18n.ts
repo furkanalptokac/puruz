@@ -12,6 +12,17 @@ const en = {
   CRITICAL: 'Critical',
   email: 'Your email (optional)',
   emailHint: 'you@example.com',
+  capture: 'Screenshot',
+  attach: 'Attach image',
+  replace: 'Replace',
+  removeImage: 'Remove image',
+  previewImage: 'Preview attached image',
+  preparingImage: 'Preparing image…',
+  checkImage: 'Check for private information before sending.',
+  previewFailed: 'Image preview unavailable. No image attached.',
+  captureCanceled: 'No screen captured. You can attach an image instead.',
+  invalidImage: 'Choose a PNG, JPEG or WebP up to 10 MB.',
+  uploadFailed: 'The image was rejected. Replace or remove it and try again.',
   include: 'Share technical details',
   review: 'Review',
   hide: 'Hide',
@@ -59,6 +70,17 @@ const tr: typeof en = {
   CRITICAL: 'Kritik',
   email: 'E-posta adresiniz (isteğe bağlı)',
   emailHint: 'siz@example.com',
+  capture: 'Ekran görüntüsü al',
+  attach: 'Görsel ekle',
+  replace: 'Değiştir',
+  removeImage: 'Görseli kaldır',
+  previewImage: 'Ekli görseli önizle',
+  preparingImage: 'Görsel hazırlanıyor…',
+  checkImage: 'Göndermeden önce özel bilgileri kontrol edin.',
+  previewFailed: 'Önizleme açılamadı. Görsel eklenmedi.',
+  captureCanceled: 'Ekran görüntüsü alınamadı. Dosyadan bir görsel ekleyebilirsiniz.',
+  invalidImage: 'En fazla 10 MB boyutunda PNG, JPEG veya WebP seçin.',
+  uploadFailed: 'Görsel kabul edilmedi. Değiştirip veya kaldırıp tekrar deneyin.',
   include: 'Teknik bilgileri paylaş',
   review: 'İncele',
   hide: 'Gizle',
@@ -98,12 +120,14 @@ export function resolveLanguage(language: unknown, visitorLanguage: string) {
   return language === 'tr' || (language === 'auto' && /^tr(?:-|$)/i.test(visitorLanguage)) ? 'tr' : 'en';
 }
 
-export async function reportError(response: Response, text: typeof en): Promise<string> {
+export async function reportError(response: Response, text: typeof en, hasImage = false): Promise<string> {
   if (response.status === 429) return text.rateLimited;
   if (response.status === 401 || response.status === 403) return text.unavailable;
+  if (response.status === 413 && hasImage) return text.uploadFailed;
   if (response.status === 400) {
     try {
       const problem = await response.json();
+      if (problem?.code === 'INVALID_SCREENSHOT') return text.uploadFailed;
       const fields = problem?.fieldCodes ?? problem?.fieldErrors;
       if (fields?.title) return text.invalidTitle;
       if (fields?.description) return text.invalidDescription;

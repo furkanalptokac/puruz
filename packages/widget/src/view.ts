@@ -1,4 +1,5 @@
 import type { DiagnosticSnapshot } from './diagnostics';
+import { createScreenshot } from './screenshot';
 import { createReview } from './review';
 import widgetMark from '../../design/widget-mark.svg?raw';
 import palette from '../../design/palette.css?inline';
@@ -10,6 +11,7 @@ interface ViewOptions {
   buttonLabel?: string;
   reporterEmail?: string;
   preview?: boolean;
+  signal?: AbortSignal;
   getSnapshot?: () => DiagnosticSnapshot;
 }
 
@@ -54,6 +56,26 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
           <div class="pp-field">
             <label for="pp-email">${text.email}</label>
             <input id="pp-email" name="reporterEmail" type="email" placeholder="${text.emailHint}" maxlength="255" />
+          </div>
+          <div class="pp-attachment">
+            <input type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <button type="button" class="pp-preview" hidden aria-label="${text.previewImage}" aria-expanded="false">
+              <img alt="${text.previewImage}" />
+            </button>
+            <div class="pp-image-actions">
+              <button type="button" class="pp-capture">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8M9 10h6m-3-3v6"/></svg>
+                ${text.capture}
+              </button>
+              <button type="button" class="pp-upload">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m5 20 9-9 7 7"/></svg>
+                <span>${text.attach}</span>
+              </button>
+              <button type="button" class="pp-remove" aria-label="${text.removeImage}" title="${text.removeImage}" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+              </button>
+            </div>
+            <div role="status"></div>
           </div>
           <div class="pp-review">
             <div class="pp-review-row">
@@ -112,9 +134,11 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
   };
   applyAppearance(settings);
 
+  const screenshot = createScreenshot(form, wrapper, text, submitBtn, options.signal);
   const review = createReview(form, text, language, options.getSnapshot);
   emailInput.defaultValue = options.reporterEmail ?? '';
   const setOpen = (open: boolean, focus = true) => {
+    if (open) toast.textContent = '';
     review.refresh(open);
     panel.classList.toggle('open', open);
     launcher.setAttribute('aria-expanded', String(open));
@@ -142,5 +166,5 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
     setOpen(true, false);
   }
 
-  return { panel, form, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen, applyAppearance };
+  return { panel, form, screenshot, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen, applyAppearance };
 }

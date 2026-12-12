@@ -114,9 +114,9 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
   const host = document.createElement('div');
   host.id = HOST_ELEMENT_ID;
   const {
-    panel, form, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen,
+    panel, form, screenshot, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen,
   } = createWidgetView(host, settings, {
-    buttonLabel: config.buttonLabel, reporterEmail: config.reporterEmail, getSnapshot: () => capture.snapshot(),
+    signal, buttonLabel: config.buttonLabel, reporterEmail: config.reporterEmail, getSnapshot: () => capture.snapshot(),
   });
   const capture = startCapture(settings, apiUrl, signal);
 
@@ -174,6 +174,8 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
         ...(reporterEmailRaw ? { reporterEmail: reporterEmailRaw } : {}),
       };
 
+      const body = screenshot.body(payload);
+      screenshot.lock(true);
       submitBtn.disabled = true;
       submitBtn.textContent = text.sending;
 
@@ -183,14 +185,14 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         headers: {
-          'Content-Type': 'application/json',
+          ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : {}),
           'X-Puruz-Key': projectKey,
         },
-        body: JSON.stringify(payload),
+        body,
       });
 
       if (!response.ok) {
-        showFeedback(await reportError(response, text));
+        showFeedback(await reportError(response, text, typeof body !== 'string'));
         return;
       }
 
@@ -206,6 +208,7 @@ async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
       if (signal.aborted) return;
       showFeedback(text.network);
     } finally {
+      screenshot.lock(false);
       submitBtn.disabled = false;
       submitBtn.textContent = text.send;
     }

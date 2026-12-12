@@ -287,3 +287,97 @@ button:focus-visible {
     outline-color: Highlight !important;
   }
 }
+
+.pp-review {
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pp-review-row,
+.pp-review label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pp-review-row {
+  justify-content: space-between;
+}
+
+.pp-review label,
+.pp-review button,
+.pp-review summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.pp-review input {
+  flex: none;
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--pp-accent);
+}
+
+.pp-review button {
+  border: none;
+  padding: 5px 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--link);
+  background: transparent;
+}
+
+.pp-review button:hover {
+  text-decoration: underline;
+}
+
+#pp-details {
+  margin-top: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 10px;
+  background: var(--bg);
+}
+
+.pp-review dl {
+  display: grid;
+  grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.pp-review dt,
+.pp-review p,
+.pp-review details {
+  color: var(--text-muted);
+}
+
+.pp-review dd {
+  margin: 0;
+}
+
+#pp-details > * + * {
+  margin: 10px 0 0;
+}
+
+.pp-logs-hint {
+  margin-left: 23px;
+  color: var(--text-muted);
+}
+
+.pp-review small {
+  color: var(--text-muted);
+  font-size: 11px;
+  display: block;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.pp-review code {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}

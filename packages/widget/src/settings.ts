@@ -5,6 +5,8 @@ export interface WidgetSettings {
   position: 'bottom-left' | 'bottom-right';
   buttonLabel: string;
   iconOnly: boolean;
+  captureConsoleErrors?: boolean;
+  captureNetworkErrors?: boolean;
 }
 
 export const defaults: WidgetSettings = {
@@ -25,6 +27,8 @@ export function parseSettings(input: unknown): WidgetSettings {
     position: data.position === 'bottom-left' ? 'bottom-left' : defaults.position,
     accentColor: typeof data.accentColor === 'string' && /^#[0-9a-f]{6}$/i.test(data.accentColor)
       ? data.accentColor.toLowerCase() : defaults.accentColor,
+    captureConsoleErrors: data.captureConsoleErrors === true,
+    captureNetworkErrors: data.captureNetworkErrors === true,
     iconOnly: data.iconOnly === true,
     buttonLabel: typeof data.buttonLabel === 'string' && data.buttonLabel.length <= 80
       ? data.buttonLabel.trim() : '',

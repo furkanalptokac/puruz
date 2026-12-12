@@ -1,3 +1,5 @@
+import type { DiagnosticSnapshot } from './diagnostics';
+import { createReview } from './review';
 import widgetMark from '../../design/widget-mark.svg?raw';
 import palette from '../../design/palette.css?inline';
 import styles from './widget.css?inline';
@@ -8,6 +10,7 @@ interface ViewOptions {
   buttonLabel?: string;
   reporterEmail?: string;
   preview?: boolean;
+  getSnapshot?: () => DiagnosticSnapshot;
 }
 
 // Rendering and local interactions are shared. Only the installed widget can submit reports.
@@ -51,6 +54,13 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
           <div class="pp-field">
             <label for="pp-email">${text.email}</label>
             <input id="pp-email" name="reporterEmail" type="email" placeholder="${text.emailHint}" maxlength="255" />
+          </div>
+          <div class="pp-review">
+            <div class="pp-review-row">
+              <label><input id="pp-include" type="checkbox" checked />${text.include}</label>
+              <button type="button" aria-expanded="false" aria-controls="pp-details">${text.review}</button>
+            </div>
+            <div id="pp-details" hidden></div>
           </div>
           <div class="pp-feedback" id="pp-feedback" role="alert"></div>
           <button type="submit" class="pp-submit">${text.send}</button>
@@ -102,8 +112,10 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
   };
   applyAppearance(settings);
 
+  const review = createReview(form, text, language, options.getSnapshot);
   emailInput.defaultValue = options.reporterEmail ?? '';
   const setOpen = (open: boolean, focus = true) => {
+    review.refresh(open);
     panel.classList.toggle('open', open);
     launcher.setAttribute('aria-expanded', String(open));
     if (!focus) return;
@@ -130,5 +142,5 @@ export function createWidgetView(host: HTMLElement, settings: WidgetSettings, op
     setOpen(true, false);
   }
 
-  return { panel, form, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen, applyAppearance };
+  return { panel, form, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen, applyAppearance };
 }

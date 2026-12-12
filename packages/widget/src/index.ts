@@ -1,3 +1,5 @@
+import { startCapture } from './capture';
+import type { ReportDiagnostics } from './diagnostics';
 import { reportError } from './i18n';
 import { parseSettings } from './settings';
 import { createWidgetView } from './view';
@@ -11,12 +13,19 @@ export interface PuruzWidgetConfig {
   reporterEmail?: string;
 }
 
+export interface PuruzWidgetProps extends PuruzWidgetConfig {
+  /** Set to false to temporarily unmount the widget. Defaults to true. */
+  enabled?: boolean;
+}
+
 interface IngestPayload {
   title: string;
   description: string;
   severity: ReportSeverity;
-  pageUrl: string;
-  userAgent: string;
+  pageUrl?: string;
+  userAgent?: string;
+  includeDiagnostics: boolean;
+  diagnostics?: ReportDiagnostics;
   reporterEmail?: string;
 }
 
@@ -53,6 +62,7 @@ async function loadSettings(apiUrl: string, projectKey: string, signal: AbortSig
 }
 
 export function destroy(): void {
+  if (typeof document === 'undefined') return;
   try {
     activeWidget?.abort();
     activeWidget = undefined;
@@ -66,29 +76,49 @@ export function destroy(): void {
 }
 
 export function init(config: PuruzWidgetConfig): void {
-  void initialize(config).catch((error) => console.warn('[Pürüz] Initialization failed:', error));
+  mountWidget(config);
 }
 
-async function initialize(config: PuruzWidgetConfig) {
-  const projectKey = config.projectKey?.trim();
-  const apiUrl = config.apiUrl?.trim().replace(/\/+$/, '');
+/** Bind one widget to a framework component. Stale cleanup must not remove a newer mount. */
+export function mountWidget(config: PuruzWidgetProps): () => void {
+  const noop = () => {};
+  if (typeof document === 'undefined' || !config || config.enabled === false) return noop;
 
+  const projectKey = typeof config.projectKey === 'string' && config.projectKey.trim();
+  const apiUrl = typeof config.apiUrl === 'string' && config.apiUrl.trim().replace(/\/+$/, '');
   if (!projectKey || !apiUrl) {
     console.warn('[Pürüz] Missing required projectKey or apiUrl.');
-    return;
+    return noop;
   }
 
   destroy();
-  activeWidget = new AbortController();
-  const { signal } = activeWidget;
+  const controller = new AbortController();
+  activeWidget = controller;
+  const cleanup = () => {
+    if (activeWidget === controller) destroy();
+  };
+  void initialize({ ...config, projectKey, apiUrl }, controller.signal).catch((error) => {
+    if (controller.signal.aborted) return;
+    cleanup();
+    console.warn('[Pürüz] Initialization failed:', error);
+  });
+  return cleanup;
+}
+
+async function initialize(config: PuruzWidgetConfig, signal: AbortSignal) {
+  const { projectKey, apiUrl } = config;
   const settings = await loadSettings(apiUrl, projectKey, signal);
   if (signal.aborted) return;
 
+  const sendReport = window.fetch.bind(window);
   const host = document.createElement('div');
   host.id = HOST_ELEMENT_ID;
   const {
-    panel, form, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen,
-  } = createWidgetView(host, settings, { buttonLabel: config.buttonLabel, reporterEmail: config.reporterEmail });
+    panel, form, review, feedback, toast, titleInput, descriptionInput, emailInput, submitBtn, text, setOpen,
+  } = createWidgetView(host, settings, {
+    buttonLabel: config.buttonLabel, reporterEmail: config.reporterEmail, getSnapshot: () => capture.snapshot(),
+  });
+  const capture = startCapture(settings, apiUrl, signal);
 
   let toastTimeout: number | undefined;
   signal.addEventListener('abort', () => window.clearTimeout(toastTimeout), { once: true });
@@ -140,16 +170,18 @@ async function initialize(config: PuruzWidgetConfig) {
         title,
         description,
         severity,
-        pageUrl: window.location.href,
-        userAgent: navigator.userAgent,
+        ...review.payload(),
         ...(reporterEmailRaw ? { reporterEmail: reporterEmailRaw } : {}),
       };
 
       submitBtn.disabled = true;
       submitBtn.textContent = text.sending;
 
-      const response = await fetch(`${apiUrl}/api/v1/ingest`, {
+      const response = await sendReport(`${apiUrl}/api/v1/ingest`, {
         method: 'POST',
+        signal,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         headers: {
           'Content-Type': 'application/json',
           'X-Puruz-Key': projectKey,
@@ -164,13 +196,14 @@ async function initialize(config: PuruzWidgetConfig) {
 
       const created = (await response.json()) as IngestResponse;
       if (signal.aborted) return;
+      capture.clear();
       form.reset();
       if (panel.classList.contains('open')) setOpen(false);
       toast.textContent = text.received(created.id.slice(0, 8));
       window.clearTimeout(toastTimeout);
       toastTimeout = window.setTimeout(() => { toast.textContent = ''; }, 5000);
-    } catch (err) {
-      console.warn('[Pürüz] Failed to submit bug report:', err);
+    } catch {
+      if (signal.aborted) return;
       showFeedback(text.network);
     } finally {
       submitBtn.disabled = false;
@@ -211,4 +244,4 @@ function autoInitFromScriptTag(): void {
   }
 }
 
-autoInitFromScriptTag();
+if (typeof document !== 'undefined') autoInitFromScriptTag();

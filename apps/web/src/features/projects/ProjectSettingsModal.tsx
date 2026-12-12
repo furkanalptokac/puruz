@@ -1,3 +1,4 @@
+import { DiagnosticSettingsPanel } from './DiagnosticSettingsPanel';
 import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { Modal } from '../../components/Modal';
 import { settingsBody, SettingsFooter, settingsForm } from '../../components/Settings';
@@ -6,13 +7,16 @@ import { ErrorAlert, Hint, Input, LanguageSelect } from '../../components/Fields
 import { Button, IconButton } from '../../components/Button';
 import { useI18n } from '../../i18n';
 import { useToast } from '../../components/Toast';
-import { Check, Copy, Eye, KeyRound, MessageSquare, RefreshCw, Settings, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Activity, Check, Copy, Eye, KeyRound, MessageSquare, RefreshCw, Settings, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { WidgetSettingsPanel } from './WidgetSettingsPanel';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { deleteProject, rotateProjectKey, updateProject } from '../../api/projects';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import type { ProjectResponse } from '../../types/api';
+
+const tabs = ['general', 'widget', 'diagnostics'] as const;
+const icons = { general: SlidersHorizontal, widget: MessageSquare, diagnostics: Activity };
 
 interface ProjectSettingsModalProps {
   initialTab: 'general' | 'widget';
@@ -52,7 +56,7 @@ export function ProjectSettingsModal({
   const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState<typeof tabs[number]>(initialTab);
   const [previewing, setPreviewing] = useState(false);
   const [savingWidget, setSavingWidget] = useState(false);
   const busy = saving || rotating || deleting || savingWidget;
@@ -164,32 +168,36 @@ export function ProjectSettingsModal({
       >
         <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
           <div className="flex flex-wrap items-center justify-between gap-1 border-b border-line px-6 max-[541px]:px-4">
-            <div className="flex gap-4" role="tablist" aria-label={messages.projectSettings}>
-              {(['general', 'widget'] as const).map((id) => (
-                <button key={id} id={`project-tab-${id}`} type="button" role="tab" disabled={busy}
-                  aria-selected={tab === id} aria-controls={`project-panel-${id}`} tabIndex={tab === id ? 0 : -1}
-                  className="flex cursor-pointer items-center gap-2 border-b-2 border-transparent bg-transparent px-1 py-3.5 text-[14px] font-semibold text-muted hover:text-content focus-visible:-outline-offset-2 aria-selected:border-link aria-selected:text-link"
-                  onClick={() => { setTab(id); setPreviewing(false); }}
-                  onKeyDown={(event) => {
-                    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                    event.preventDefault();
-                    const next = event.key === 'Home' ? 'general' : event.key === 'End' ? 'widget' :
-                      id === 'general' ? 'widget' : 'general';
-                    setPreviewing(false);
-                    setTab(next);
-                    document.getElementById(`project-tab-${next}`)?.focus();
-                  }}>
-                  {id === 'general' ? <SlidersHorizontal size={16} /> : <MessageSquare size={16} />}
-                  {messages[id]}
-                </button>
-              ))}
+            <div className="flex gap-4 max-[541px]:gap-2" role="tablist" aria-label={messages.projectSettings}>
+              {tabs.map((id, index) => {
+                const Icon = icons[id];
+                return (
+                  <button key={id} id={`project-tab-${id}`} type="button" role="tab" disabled={busy}
+                    aria-selected={tab === id} aria-controls={`project-panel-${id}`} tabIndex={tab === id ? 0 : -1}
+                    className="flex cursor-pointer items-center gap-2 border-b-2 border-transparent bg-transparent px-1 py-3.5 text-[14px] font-semibold text-muted hover:text-content focus-visible:-outline-offset-2 aria-selected:border-link aria-selected:text-link max-[541px]:px-0.5 max-[541px]:text-[13px]"
+                    onClick={() => { setTab(id); setPreviewing(false); }}
+                    onKeyDown={(event) => {
+                      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                      event.preventDefault();
+                      const offset = event.key === 'ArrowLeft' ? -1 : 1;
+                      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[tabs.length - 1]
+                        : tabs[(index + offset + tabs.length) % tabs.length];
+                      setPreviewing(false);
+                      setTab(next);
+                      document.getElementById(`project-tab-${next}`)?.focus();
+                    }}>
+                    <Icon size={16} aria-hidden="true" className="max-[541px]:hidden" />
+                    {messages[id]}
+                  </button>
+                );
+              })}
             </div>
             {tab === 'widget' && project.widgetSettings && (
               <button type="button" aria-controls="widget-preview" aria-expanded={previewing}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-transparent px-1 py-2 text-[13px] font-semibold text-link min-[781px]:hidden"
                 onClick={() => setPreviewing(!previewing)}>
                 {previewing ? <SlidersHorizontal size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-                {previewing ? messages.editWidget : messages.previewShort}
+                <span className="max-[541px]:sr-only">{previewing ? messages.editWidget : messages.previewShort}</span>
               </button>
             )}
           </div>
@@ -259,6 +267,13 @@ export function ProjectSettingsModal({
             className="min-h-0 min-w-0" hidden={tab !== 'widget'}>
             {project.widgetSettings ? (
               <WidgetSettingsPanel previewing={previewing} projectId={project.id} saved={project.widgetSettings} saving={savingWidget}
+                setSaving={setSavingWidget} onProjectUpdated={onProjectUpdated} />
+            ) : <Hint className="p-6">{messages.widgetUpgrade}</Hint>}
+          </div>
+          <div role="tabpanel" id="project-panel-diagnostics" aria-labelledby="project-tab-diagnostics"
+            className="min-h-0 min-w-0" hidden={tab !== 'diagnostics'}>
+            {project.widgetSettings?.captureConsoleErrors !== undefined && project.widgetSettings.captureNetworkErrors !== undefined ? (
+              <DiagnosticSettingsPanel projectId={project.id} saved={project.widgetSettings} saving={savingWidget}
                 setSaving={setSavingWidget} onProjectUpdated={onProjectUpdated} />
             ) : <Hint className="p-6">{messages.widgetUpgrade}</Hint>}
           </div>

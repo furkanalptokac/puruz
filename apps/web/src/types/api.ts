@@ -1,4 +1,7 @@
+import type { ReportDiagnostics } from '../../../../packages/widget/src/diagnostics';
 import type { WidgetSettings } from '../../../../packages/widget/src/settings';
+
+export type { ReportDiagnostics };
 
 export type ReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 export type ReportSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -72,6 +75,8 @@ export interface BugReportResponse {
   severity: ReportSeverity;
   pageUrl: string | null;
   userAgent: string | null;
+  hasDiagnostics?: boolean;
+  diagnostics?: ReportDiagnostics;
   reporterEmail: string | null;
   createdAt: string;
   updatedAt: string;

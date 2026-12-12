@@ -26,6 +26,10 @@ export function listProjectReports({
   );
 }
 
+export function getProjectReport(projectId: string, reportId: string, signal: AbortSignal) {
+  return apiRequest<BugReportResponse>(`/api/v1/projects/${projectId}/reports/${reportId}`, { signal });
+}
+
 export function updateReportStatus(
   projectId: string,
   reportId: string,

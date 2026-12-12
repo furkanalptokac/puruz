@@ -6,11 +6,13 @@ Choose **Icon and text** or **Icon only**. Select the bottom corner, pick an acc
 
 The widget loads settings on initialization. Reload the host page to pick up saved changes. The project's widget settings are independent of the [dashboard language](dashboard-language.md) and theme.
 
+Configure optional console and network error capture in **Project settings → Diagnostics**. See [Report diagnostics](report-diagnostics.md) for visitor controls, privacy limits and the ingestion contract.
+
 ## Site access
 
 In **Project settings → General**, choose **All sites** or **Specific sites**. Enter each allowed origin in its own row, including the scheme and any non-default port, such as `https://app.example.com` or `http://localhost:5173`. You can paste a comma-separated list. Choose **Save settings** to apply the list. Switch to **All sites** to remove the restriction. The API still accepts a comma-separated `allowedOrigins` string.
 
-## Language and appearance
+## Widget settings fields
 
 | Field | Values | Default |
 | --- | --- | --- |
@@ -20,6 +22,8 @@ In **Project settings → General**, choose **All sites** or **Specific sites**.
 | `position` | `bottom-left`, `bottom-right` | `bottom-right` |
 | `buttonLabel` | Single line, at most 80 characters, trimmed on save | Empty string |
 | `iconOnly` | Hide the visible launcher text and keep the form title and accessible button name | `false` |
+| `captureConsoleErrors` | Offer recent console errors for optional review and sharing | `false` |
+| `captureNetworkErrors` | Offer recent failed request summaries for optional review and sharing | `false` |
 
 Automatic mode uses Turkish for browser languages of `tr` or tags starting with `tr-` (case insensitive). Other visitors see English. The preview uses the browser running the dashboard. Setting a specific language applies it to all visitors. Report content and API severity values remain unchanged.
 
@@ -33,13 +37,13 @@ Leave both labels blank for automatic translation. The form, validation, errors 
 
 ## Deployment
 
-Deploy the API first. Flyway V4 sets existing projects to automatic language detection. V5 adds appearance defaults and preserves the saved language. V6 keeps existing launchers labeled until icon-only mode is enabled. Deploy the updated dashboard and widget bundle. Sites loading the updated script from the same URL can keep their snippets. Sites hosting an older copy or bundling the React adapter must update that code first. Allow the API origin in the site's connection policy.
+Deploy the API first. Flyway V4 sets existing projects to automatic language detection. V5 adds appearance defaults and preserves the saved language. V6 keeps existing launchers labeled until icon-only mode is enabled. V7 disables both kinds of error capture by default and preserves older reports. Deploy the updated dashboard and widget bundle. Sites loading the updated script from the same URL can keep their snippets. Sites hosting an older copy or using the React adapter must update their local files and rebuild. Allow the API origin in the site's connection policy.
 
 The widget waits up to two seconds for settings. An unavailable endpoint falls back to English and the default appearance. Older language-only responses still work. The widget still attempts to submit reports through the usual ingest endpoint.
 
 ## Owner API
 
-Send an authenticated `PUT /api/v1/projects/{projectId}/widget-settings` with the settings below. Older clients may omit `iconOnly` to preserve its current value. Use an empty label to clear it.
+Send an authenticated `PUT /api/v1/projects/{projectId}/widget-settings` with the settings below. Omitting `iconOnly`, `captureConsoleErrors` or `captureNetworkErrors` preserves the respective saved value. Use an empty label to clear it.
 
 ```json
 {
@@ -48,7 +52,9 @@ Send an authenticated `PUT /api/v1/projects/{projectId}/widget-settings` with th
   "accentColor": "#355d9e",
   "position": "bottom-left",
   "buttonLabel": "",
-  "iconOnly": false
+  "iconOnly": false,
+  "captureConsoleErrors": false,
+  "captureNetworkErrors": false
 }
 ```
 
@@ -58,7 +64,7 @@ Project responses also retain the top-level `widgetLanguage` for older clients. 
 
 ## Public widget API
 
-`GET /api/v1/widget-settings` requires the project's public key in the `X-Puruz-Key` header. No bearer token or cookies are required. A 200 response contains only the six public settings shown above and uses `Cache-Control: no-store`. Keep sensitive data out of button labels.
+`GET /api/v1/widget-settings` requires the project's public key in the `X-Puruz-Key` header. No bearer token or cookies are required. A 200 response contains only the eight public settings shown above and uses `Cache-Control: no-store`. Keep sensitive data out of button labels.
 
 A missing or invalid key returns 401. As with ingestion, an Origin header outside a configured project's allowed list returns 403. Requests without an Origin header are accepted with a valid key. The [Postman collection](postman/Puruz.postman_collection.json) includes both widget endpoints.
 

@@ -113,7 +113,9 @@ export function WidgetSettingsPanel({ previewing, projectId, saved, saving, setS
     setSaving(true);
     setError(null);
     try {
-      const updated = await updateWidgetSettings(projectId, draft);
+      const updated = await updateWidgetSettings(projectId, {
+        ...draft, captureConsoleErrors: undefined, captureNetworkErrors: undefined,
+      });
       if (!updated.widgetSettings || (draft.iconOnly && !updated.widgetSettings.iconOnly)) {
         setError('widgetUpgrade');
         return;

@@ -1,3 +1,6 @@
+import { cleanPageUrl } from '../../../../../packages/widget/src/diagnostics';
+import { TechnicalDetails } from './ReportTechnicalDetails';
+import { useReportDetails } from './useReportDetails';
 import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { ErrorAlert, Select } from '../../components/Fields';
 import { Button, IconButton } from '../../components/Button';
@@ -11,13 +14,13 @@ import {
   Code2,
   Globe,
   Inbox,
+  LoaderCircle,
   Mail,
-  Monitor,
   RefreshCw,
   Settings,
   Trash2,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useReducer, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { deleteReport, listProjectReports, updateReportStatus } from '../../api/reports';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import type {
@@ -160,11 +163,16 @@ export function ReportBoard({
     }
   }
 
-  const selectedReport =
-    data?.items.find((item) => item.id === selectedReportId) ?? data?.items[0] ?? null;
+  const detail = useReportDetails(data?.items, selectedReportId);
+  const selectedReport = detail.report;
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+  }, [selectedReport?.id]);
+  const pageUrl = cleanPageUrl(selectedReport?.pageUrl);
 
   return (
-    <section className="mx-auto flex max-w-[1280px] flex-col gap-4">
+    <section className="mx-auto flex max-w-[1280px] flex-col gap-4 min-[801px]:h-full">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="m-0 wrap-anywhere text-[clamp(22px,2vw,28px)] tracking-[-.035em] max-[801px]:sr-only">{project.name}</h1>
@@ -262,8 +270,8 @@ export function ReportBoard({
 
       {!loading && data && data.items.length > 0 && (
         <div data-reading={selectedReportId && selectedReport?.id === selectedReportId ? '' : undefined}
-          className="group grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] items-start rounded-xl border border-line bg-surface max-[801px]:block">
-          <div className="flex flex-col self-stretch overflow-hidden rounded-l-xl border-e border-line max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
+          className="group grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] rounded-xl border border-line bg-surface min-[801px]:min-h-80 min-[801px]:flex-1 min-[801px]:[contain:size] max-[801px]:block">
+          <div className="flex min-h-0 flex-col rounded-l-xl border-e border-line min-[801px]:overflow-y-auto min-[801px]:[scrollbar-gutter:stable] max-[801px]:overflow-hidden max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
             {data.items.map((report) => {
               const isSelected = selectedReport?.id === report.id;
               const createdAt = new Date(report.createdAt);
@@ -272,9 +280,15 @@ export function ReportBoard({
                   key={report.id}
                   type="button"
                   aria-current={isSelected || undefined}
-                  className="flex w-full cursor-pointer flex-col items-stretch gap-2 border-b border-line bg-surface p-4.5 text-left wrap-anywhere transition-colors hover:bg-subtle focus-visible:-outline-offset-3 min-[801px]:aria-current:bg-(--selection) min-[801px]:aria-current:shadow-[inset_3px_0_var(--link)]"
+                  className="relative flex w-full shrink-0 cursor-pointer flex-col items-stretch gap-2 border-b border-line bg-surface p-4.5 text-left wrap-anywhere transition-colors hover:bg-subtle focus-visible:-outline-offset-3 min-[801px]:aria-current:bg-(--selection) min-[801px]:aria-current:shadow-[inset_3px_0_var(--link)]"
                   onClick={() => setSelectedReportId(report.id)}
                 >
+                  {detail.progressId === report.id && !isSelected && (
+                    <span role="status" className="absolute inset-y-0 left-0.5 flex items-center text-link">
+                      <LoaderCircle size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+                      <span className="sr-only">{messages.loadingDiagnostics}</span>
+                    </span>
+                  )}
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-[14px] font-semibold text-content">{report.title}</span>
                     <SeverityBadge severity={report.severity} />
@@ -311,7 +325,8 @@ export function ReportBoard({
           </div>
 
           {selectedReport && (
-            <article className="sticky top-5 wrap-anywhere rounded-[14px] bg-surface p-[clamp(18px,2.4vw,36px)] max-[801px]:static max-[801px]:hidden max-[801px]:group-data-reading:block">
+            <article ref={panel} aria-busy={detail.loading} inert={detail.switching}
+              className="min-h-0 wrap-anywhere rounded-xl bg-surface p-[clamp(18px,2.4vw,36px)] min-[801px]:overflow-y-auto min-[801px]:[scrollbar-gutter:stable] max-[801px]:hidden max-[801px]:group-data-reading:block">
               <Button variant="secondary" className="mb-5 min-[801px]:hidden" onClick={() => setSelectedReportId(null)}><ArrowLeft size={14} /> {messages.reports}</Button>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -352,14 +367,14 @@ export function ReportBoard({
 
               <dl className="m-0 grid grid-cols-2 gap-3 border-t border-line pt-4 max-[1051px]:grid-cols-1">
                 <ReportFact icon={Globe} label={messages.url}>
-                  {selectedReport.pageUrl ? (
+                  {pageUrl ? (
                     <a
-                      href={selectedReport.pageUrl}
+                      href={pageUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="text-link underline underline-offset-3"
                     >
-                      {selectedReport.pageUrl}
+                      {pageUrl}
                     </a>
                   ) : (
                     '—'
@@ -371,10 +386,26 @@ export function ReportBoard({
                 <ReportFact icon={Clock} label={messages.submitted}>
                   <time dateTime={selectedReport.createdAt}>{formatDateTime(new Date(selectedReport.createdAt))}</time>
                 </ReportFact>
-                <ReportFact icon={Monitor} label={messages.userAgent}>
-                  <span className="font-mono text-[11px] leading-[1.45]">{selectedReport.userAgent ?? '—'}</span>
-                </ReportFact>
               </dl>
+              {detail.progressId === selectedReport.id && (
+                <div role="status" className="mt-4 flex items-center gap-2 text-[13px] text-muted">
+                  <LoaderCircle size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+                  {messages.loadingDiagnostics}
+                </div>
+              )}
+              {detail.failed && (
+                <div role="alert" className="mt-4 text-[13px] text-danger">
+                  {messages.diagnosticsFailed}
+                  <button type="button" className="cursor-pointer bg-transparent font-semibold text-link" onClick={detail.retry}>
+                    {messages.retry}
+                  </button>
+                </div>
+              )}
+              {(detail.diagnostics || (selectedReport.userAgent && (!detail.loading || detail.switching))) && (
+                <div className="mt-4">
+                  <TechnicalDetails key={selectedReport.id} diagnostics={detail.diagnostics} userAgent={selectedReport.userAgent} />
+                </div>
+              )}
             </article>
           )}
         </div>

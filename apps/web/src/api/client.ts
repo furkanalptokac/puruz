@@ -37,6 +37,7 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   auth?: boolean;
+  signal?: AbortSignal;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -57,6 +58,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const response = await fetch(`${getBaseUrl()}${path}`, {
     method,
     headers,
+    signal: options.signal,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 

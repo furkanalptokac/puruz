@@ -38,6 +38,7 @@ interface RequestOptions {
   body?: unknown;
   auth?: boolean;
   signal?: AbortSignal;
+  responseType?: 'image';
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -67,6 +68,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const contentType = response.headers.get('content-type') ?? '';
+  if (response.ok && options.responseType === 'image') {
+    if (!/^image\/(png|jpeg)(;|$)/i.test(contentType)) throw new Error('Invalid screenshot response');
+    return await response.blob() as T;
+  }
   const isJson = contentType.includes('json');
   const data: unknown = isJson ? await response.json() : await response.text();
 

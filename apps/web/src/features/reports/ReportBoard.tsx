@@ -1,4 +1,5 @@
 import { cleanPageUrl } from '../../../../../packages/widget/src/diagnostics';
+import { ReportScreenshot } from './ReportScreenshot';
 import { TechnicalDetails } from './ReportTechnicalDetails';
 import { useReportDetails } from './useReportDetails';
 import { requestError, useRequestError } from '../../i18n/useRequestError';
@@ -364,6 +365,10 @@ export function ReportBoard({
 
               <h3 className="m-0 mb-2.5 text-[19px] tracking-[-.015em]">{selectedReport.title}</h3>
               <p className="m-0 mb-5.5 text-[14px] leading-[1.65] whitespace-pre-wrap text-content">{selectedReport.description}</p>
+
+              {selectedReport.hasScreenshot && (
+                <ReportScreenshot key={selectedReport.id} projectId={project.id} reportId={selectedReport.id} />
+              )}
 
               <dl className="m-0 grid grid-cols-2 gap-3 border-t border-line pt-4 max-[1051px]:grid-cols-1">
                 <ReportFact icon={Globe} label={messages.url}>

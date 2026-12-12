@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { ToastRegion } from './Toast';
 
 const sizes = {
+  screenshot: 'max-w-[1100px] rounded-2xl',
   confirm: 'max-w-[420px] rounded-2xl',
   default: 'max-w-[480px] rounded-2xl',
   embed: 'h-[min(724px,calc(100dvh-32px))] max-w-[904px] rounded-2xl max-[741px]:h-dvh max-[741px]:max-h-dvh max-[741px]:w-full max-[741px]:rounded-none max-[741px]:border-0',

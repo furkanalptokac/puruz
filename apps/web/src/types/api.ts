@@ -75,6 +75,7 @@ export interface BugReportResponse {
   severity: ReportSeverity;
   pageUrl: string | null;
   userAgent: string | null;
+  hasScreenshot?: boolean;
   hasDiagnostics?: boolean;
   diagnostics?: ReportDiagnostics;
   reporterEmail: string | null;

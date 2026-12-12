@@ -8,6 +8,8 @@ Deploy the API with Flyway V7 first, then update the dashboard, widget script an
 
 ## What a visitor shares
 
+An optional [screenshot](screenshots.md) is attached separately. Turning off technical details leaves an explicitly attached image in the report. Select **Remove image** to exclude it.
+
 The form starts with **Share technical details** selected. **Review** shows the sanitized page address, browser identifier and available device information. Clear the checkbox to omit all of these, including optional logs. This does not affect the title, description, severity or optional contact email.
 
 When a project enables logging, the widget keeps a rolling history in the current page's memory. It takes a snapshot when the form opens and shows only categories with available events. Both log checkboxes start unchecked. Visitors can attach either category, both or neither. Closing and reopening the form refreshes the snapshot and clears the log choices. Events after opening are never silently appended. Successful submission and widget teardown clear the history.
@@ -68,7 +70,7 @@ All diagnostic fields are optional. Set `includeDiagnostics` to false to suppres
 - A network entry requires a method of GET, HEAD, POST, PUT, DELETE, PATCH, OPTIONS or OTHER, a path starting with a slash of up to 256 characters and a duration of 0 to 86,400,000 milliseconds. Supply exactly one of `status` (400–599) or `failure` (NETWORK, TIMEOUT or ABORT).
 - Every entry requires a positive Unix timestamp in milliseconds through year 9999. Each array accepts up to 10 entries.
 
-The public response (201) contains only the report ID, status and creation time. Invalid fields return 400, an invalid key returns 401, a disallowed origin returns 403, bodies larger than 96 KiB return 413 and rate-limited submissions return 429.
+The public response (201) contains only the report ID, status and creation time. Invalid fields return 400, an invalid key returns 401, a disallowed origin returns 403, report JSON larger than 96 KiB return 413 and rate-limited submissions return 429.
 
 ### Read and delete
 

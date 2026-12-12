@@ -48,6 +48,10 @@ The adapters render no widget content on the server. In the browser they start t
 | `reporterEmail` | `data-reporter-email` | Optional initial value for the editable email field. Use a runtime value for the current visitor. |
 | `enabled` | — | Optional boolean for components. Defaults to `true`. |
 
+## Screenshots
+
+All integrations use the same [screenshot controls](screenshots.md). Update the API and widget bundle together to enable uploads. Sites with a restrictive content security policy need to allow local object URLs in `img-src` to display previews.
+
 ## Verify
 
 Run `pnpm test:integrations` to build and check the local packages, server-side initialization and cleanup. Run `pnpm --filter @puruz/web test` to check snippet generation and `pnpm --filter @puruz/widget test` for widget behavior.

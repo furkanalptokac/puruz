@@ -9,6 +9,7 @@
     "preview": "vite preview --port 5173"
   },
   "dependencies": {
+    "lucide-react": "^1.90.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../api/client';
+import { ThemeToggle } from '../theme/ThemeToggle';
 import { useAuth } from './AuthContext';
 
 type AuthMode = 'login' | 'register';
@@ -49,6 +50,9 @@ export function AuthPage() {
 
   return (
     <div className="auth-shell">
+      <div className="auth-theme-toggle">
+        <ThemeToggle />
+      </div>
       <div className="auth-card">
         <div className="brand-header">
           <span className="brand-dot" aria-hidden="true" />

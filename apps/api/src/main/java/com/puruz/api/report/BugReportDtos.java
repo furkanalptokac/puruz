@@ -70,6 +70,7 @@ public final class BugReportDtos {
             String reporterEmail,
             Instant createdAt,
             Instant updatedAt,
+            boolean hasScreenshot,
             boolean hasDiagnostics,
             @JsonInclude(JsonInclude.Include.NON_NULL) ReportDiagnostics diagnostics
     ) {
@@ -94,6 +95,7 @@ public final class BugReportDtos {
                     report.getReporterEmail(),
                     report.getCreatedAt(),
                     report.getUpdatedAt(),
+                    report.hasScreenshot(),
                     report.getDiagnostics() != null,
                     detail ? report.getDiagnostics() : null
             );

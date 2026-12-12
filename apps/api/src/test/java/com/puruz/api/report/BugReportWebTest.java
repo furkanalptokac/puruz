@@ -16,6 +16,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,7 +32,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -126,7 +129,7 @@ class BugReportWebTest {
                 "Chrome",
                 "buyer@example.com",
                 Instant.now(),
-                Instant.now(), true, null
+                Instant.now(), false, true, null
         );
         when(bugReportService.listReports(userId, projectId, ReportStatus.OPEN, 0, 20))
                 .thenReturn(new PageResponse<>(List.of(item), 0, 20, 1, 1));
@@ -214,7 +217,7 @@ class BugReportWebTest {
         var diagnostics = new ReportDiagnostics(null, List.of(), List.of(event));
         when(bugReportService.getReport(userId, projectId, reportId))
                 .thenReturn(new BugReportResponse(reportId, projectId, "Checkout", "Payment failed", ReportStatus.OPEN,
-                        ReportSeverity.MEDIUM, null, null, null, Instant.now(), Instant.now(), true, diagnostics));
+                        ReportSeverity.MEDIUM, null, null, null, Instant.now(), Instant.now(), false, true, diagnostics));
         mockMvc.perform(get("/api/v1/projects/{projectId}/reports/{reportId}", projectId, reportId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())
@@ -247,5 +250,40 @@ class BugReportWebTest {
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.code").value("REPORT_TOO_LARGE"));
         org.mockito.Mockito.verifyNoInteractions(bugReportService);
+    }
+    @Test
+    void multipartIngestRequiresOneImageAndKeepsTheReportLimit() throws Exception {
+        var json = new MockMultipartFile("report", "report.json", "application/json",
+                "{\"title\":\"Checkout\",\"description\":\"Payment failed\"}".getBytes());
+        var file = new MockMultipartFile("screenshot", "image.png", "image/png", new byte[]{1});
+        var oversized = new MockMultipartFile("report", "report.json", "application/json", new byte[96 * 1024 + 1]);
+        when(bugReportService.ingestReport(eq("pk_test"), any(), any(), any(), eq(file)))
+                .thenReturn(new IngestReportResponse(UUID.randomUUID(), ReportStatus.OPEN, Instant.now()));
+
+        mockMvc.perform(multipart("/api/v1/ingest").file(json).file(file).header("X-Puruz-Key", "pk_test"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").exists());
+        mockMvc.perform(multipart("/api/v1/ingest").file(json).file(file).file(file))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SCREENSHOT"));
+        mockMvc.perform(multipart("/api/v1/ingest").file(json)).andExpect(status().isBadRequest());
+        mockMvc.perform(multipart("/api/v1/ingest").file(oversized).file(file))
+                .andExpect(status().isPayloadTooLarge());
+    }
+
+    @Test
+    void screenshotReadRequiresAnAuthenticatedOwnerAndDisablesCaching() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID reportId = UUID.randomUUID();
+        String path = "/api/v1/projects/" + projectId + "/reports/" + reportId + "/screenshot";
+        when(jwtService.parseToken("valid-token"))
+                .thenReturn(Optional.of(new AuthenticatedUser(userId, "dev@example.org")));
+        byte[] image = new byte[]{1, 2, 3};
+        when(bugReportService.getScreenshot(userId, projectId, reportId))
+                .thenReturn(new Screenshot("image/png", image));
+        mockMvc.perform(get(path).header("X-Puruz-Key", "pk_test")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isOk()).andExpect(content().bytes(image))
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("Cache-Control", "no-store"));
     }
 }

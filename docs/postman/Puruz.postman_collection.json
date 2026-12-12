@@ -319,6 +319,26 @@
           }
         },
         {
+          "name": "Submit Report With Screenshot",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Puruz-Key", "value": "{{publicKey}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "report",
+                  "type": "text",
+                  "contentType": "application/json",
+                  "value": "{\"title\":\"Checkout failed\",\"description\":\"Payment did not complete.\",\"includeDiagnostics\":false}"
+                },
+                { "key": "screenshot", "type": "file", "src": null, "description": "Choose one PNG or JPEG, up to 3 MiB and 2560 px per side." }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/ingest"
+          }
+        },
+        {
           "name": "List Project Reports (Paginated)",
           "request": {
             "method": "GET",
@@ -340,6 +360,14 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports/{{reportId}}"
+          }
+        },
+        {
+          "name": "Get Report Screenshot",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports/{{reportId}}/screenshot"
           }
         },
         {

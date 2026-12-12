@@ -10,6 +10,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -55,6 +57,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PayloadTooLargeException.class)
     public ProblemDetail handlePayloadTooLarge(PayloadTooLargeException ex) {
         return problem(HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large", ex);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail handleOversizedUpload(MaxUploadSizeExceededException ex) {
+        return handlePayloadTooLarge(new PayloadTooLargeException(ErrorCode.SCREENSHOT_TOO_LARGE));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ProblemDetail handleInvalidUpload(MultipartException ex) {
+        return handleBadRequest(new BadRequestException(ErrorCode.INVALID_SCREENSHOT));
     }
 
     @ExceptionHandler(RateLimitExceededException.class)

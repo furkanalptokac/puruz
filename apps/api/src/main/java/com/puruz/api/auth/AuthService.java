@@ -21,12 +21,15 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AvatarService avatars;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            AvatarService avatars
     ) {
+        this.avatars = avatars;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -46,7 +49,7 @@ public class AuthService {
         );
 
         String token = jwtService.generateToken(savedUser);
-        return new AuthResponse(token, "Bearer", jwtService.getExpirationSeconds(), UserResponse.from(savedUser));
+        return new AuthResponse(token, "Bearer", jwtService.getExpirationSeconds(), UserResponse.from(savedUser, null));
     }
 
     @Transactional(readOnly = true)
@@ -61,13 +64,13 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user);
-        return new AuthResponse(token, "Bearer", jwtService.getExpirationSeconds(), UserResponse.from(user));
+        return new AuthResponse(token, "Bearer", jwtService.getExpirationSeconds(), UserResponse.from(user, avatars.read(user)));
     }
 
     @Transactional(readOnly = true)
     public UserResponse getCurrentUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
-        return UserResponse.from(user);
+        return UserResponse.from(user, avatars.read(user));
     }
 }

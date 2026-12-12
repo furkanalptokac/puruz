@@ -42,12 +42,12 @@ public final class AuthDtos {
             String avatarUrl,
             Instant createdAt
     ) {
-        public static UserResponse from(User user) {
+        public static UserResponse from(User user, String avatarUrl) {
             return new UserResponse(
                     user.getId(),
                     user.getEmail(),
                     user.getDisplayName(),
-                    user.getAvatarUrl(),
+                    avatarUrl,
                     user.getCreatedAt()
             );
         }

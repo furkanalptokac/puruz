@@ -5,6 +5,8 @@ import com.puruz.api.auth.UserRepository;
 import com.puruz.api.common.ForbiddenException;
 import com.puruz.api.common.InvalidCredentialsException;
 import com.puruz.api.common.PageResponse;
+import com.puruz.api.common.ResourceNotFoundException;
+import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
 import com.puruz.api.project.ProjectRepository;
 import com.puruz.api.project.ProjectService;
@@ -31,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,12 +48,15 @@ class BugReportServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private StoredImageRepository images;
+
     private BugReportService bugReportService;
 
     @BeforeEach
     void setUp() {
         ProjectService projectService = new ProjectService(projectRepository, userRepository);
-        bugReportService = new BugReportService(bugReportRepository, projectService);
+        bugReportService = new BugReportService(bugReportRepository, projectService, images);
     }
 
     @Test
@@ -108,6 +114,30 @@ class BugReportServiceTest {
         assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.OPEN);
         assertThat(response.id()).isNotNull();
         assertThat(response.status()).isEqualTo(ReportStatus.OPEN);
+    }
+
+    @Test
+    void screenshotChecksOwnershipBeforeReadingAnyBytes() {
+        UUID ownerId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bugReportService.getScreenshot(ownerId, projectId, UUID.randomUUID()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(images);
+    }
+
+    @Test
+    void screenshotLookupIsScopedToTheOwnedProject() {
+        UUID ownerId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID reportId = UUID.randomUUID();
+        when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(sampleProject(null)));
+        when(images.findScreenshot(projectId, reportId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bugReportService.getScreenshot(ownerId, projectId, reportId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(images).findScreenshot(projectId, reportId);
     }
 
     @Test

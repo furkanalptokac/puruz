@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -27,6 +28,10 @@ public class BugReport {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    // List queries need only the presence of a screenshot, never its pixels.
+    @Formula("exists (select 1 from stored_images i where i.report_id = id)")
+    private boolean hasScreenshot;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
@@ -105,6 +110,7 @@ public class BugReport {
         this.status = newStatus;
     }
 
+    public boolean hasScreenshot() { return hasScreenshot; }
     public UUID getId() { return id; }
     public Project getProject() { return project; }
     public String getTitle() { return title; }

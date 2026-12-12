@@ -3,6 +3,8 @@ package com.puruz.api.report;
 import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.ResourceNotFoundException;
+import com.puruz.api.image.StoredImage;
+import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
 import com.puruz.api.project.ProjectService;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
@@ -13,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -23,11 +26,14 @@ public class BugReportService {
 
     private final BugReportRepository bugReportRepository;
     private final ProjectService projectService;
+    private final StoredImageRepository images;
 
     public BugReportService(
             BugReportRepository bugReportRepository,
-            ProjectService projectService
+            ProjectService projectService,
+            StoredImageRepository images
     ) {
+        this.images = images;
         this.bugReportRepository = bugReportRepository;
         this.projectService = projectService;
     }
@@ -39,7 +45,19 @@ public class BugReportService {
             String fallbackUserAgent,
             IngestReportRequest request
     ) {
+        return ingestReport(publicKey, requestOrigin, fallbackUserAgent, request, null);
+    }
+
+    @Transactional
+    public IngestReportResponse ingestReport(
+            String publicKey,
+            String requestOrigin,
+            String fallbackUserAgent,
+            IngestReportRequest request,
+            MultipartFile attachment
+    ) {
         Project project = projectService.getWidgetProjectOrThrow(publicKey, requestOrigin);
+        Screenshot screenshot = attachment == null ? null : Screenshot.validate(attachment);
 
         boolean include = !Boolean.FALSE.equals(request.includeDiagnostics());
         String effectiveUserAgent = cleanOptional(request.userAgent());
@@ -60,7 +78,18 @@ public class BugReportService {
         );
 
         BugReport saved = bugReportRepository.save(report);
+        if (screenshot != null) {
+            images.save(StoredImage.screenshot(saved.getId(), screenshot.mediaType(), screenshot.content()));
+        }
         return IngestReportResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public Screenshot getScreenshot(UUID ownerId, UUID projectId, UUID reportId) {
+        projectService.getOwnedProjectOrThrow(ownerId, projectId);
+        StoredImage image = images.findScreenshot(projectId, reportId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SCREENSHOT_NOT_FOUND));
+        return new Screenshot(image.getMediaType(), image.getContent());
     }
 
     @Transactional(readOnly = true)

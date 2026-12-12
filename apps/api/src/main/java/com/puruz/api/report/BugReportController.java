@@ -5,7 +5,10 @@ import com.puruz.api.common.PageResponse;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
 import com.puruz.api.report.BugReportDtos.UpdateReportStatusRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,6 +50,20 @@ public class BugReportController {
             @PathVariable UUID reportId
     ) {
         return bugReportService.getReport(currentUser.id(), projectId, reportId);
+    }
+
+    @GetMapping("/{reportId}/screenshot")
+    public ResponseEntity<byte[]> getScreenshot(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId
+    ) {
+        Screenshot screenshot = bugReportService.getScreenshot(currentUser.id(), projectId, reportId);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.parseMediaType(screenshot.mediaType()))
+                .body(screenshot.content());
     }
 
     @PatchMapping("/{reportId}/status")

@@ -59,7 +59,7 @@ export function ReportBoard({
   onProjectUpdated,
   onProjectDeleted,
 }: ReportBoardProps) {
-  const { dateTime, messages, number, reportCount, shortDate } = useI18n();
+  const { formatDate, formatDateTime, formatInboxDate, messages, number, reportCount } = useI18n();
   const notify = useToast();
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [page, setPage] = useState(0);
@@ -266,6 +266,7 @@ export function ReportBoard({
           <div className="flex flex-col self-stretch overflow-hidden rounded-l-xl border-e border-line max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
             {data.items.map((report) => {
               const isSelected = selectedReport?.id === report.id;
+              const createdAt = new Date(report.createdAt);
               return (
                 <button
                   key={report.id}
@@ -280,7 +281,7 @@ export function ReportBoard({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-muted">
                     <StatusBadge status={report.status} />
-                    <time dateTime={report.createdAt}>{shortDate.format(new Date(report.createdAt))}</time>
+                    <time dateTime={report.createdAt} title={formatDate(createdAt)}>{formatInboxDate(createdAt)}</time>
                   </div>
                 </button>
               );
@@ -368,7 +369,7 @@ export function ReportBoard({
                   {selectedReport.reporterEmail ?? messages.anonymous}
                 </ReportFact>
                 <ReportFact icon={Clock} label={messages.submitted}>
-                  {dateTime.format(new Date(selectedReport.createdAt))}
+                  <time dateTime={selectedReport.createdAt}>{formatDateTime(new Date(selectedReport.createdAt))}</time>
                 </ReportFact>
                 <ReportFact icon={Monitor} label={messages.userAgent}>
                   <span className="font-mono text-[11px] leading-[1.45]">{selectedReport.userAgent ?? '—'}</span>

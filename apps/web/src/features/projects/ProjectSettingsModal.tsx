@@ -37,7 +37,7 @@ export function ProjectSettingsModal({
   onProjectUpdated,
   onProjectDeleted,
 }: ProjectSettingsModalProps) {
-  const { messages, shortDate } = useI18n();
+  const { messages, formatDate } = useI18n();
   const notify = useToast();
   const [name, setName] = useState(project.name);
   const [restricted, setRestricted] = useState(Boolean(project.allowedOrigins?.trim()));
@@ -154,7 +154,7 @@ export function ProjectSettingsModal({
         description={
           <span className="block truncate" title={project.name}>
             {project.name}
-            <span className="max-[541px]:hidden"> · {messages.created} · {shortDate.format(new Date(project.createdAt))}</span>
+            <span className="max-[541px]:hidden"> · {messages.created} · {formatDate(new Date(project.createdAt))}</span>
           </span>
         }
         icon={<Settings size={18} />}

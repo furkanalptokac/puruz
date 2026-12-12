@@ -1,8 +1,9 @@
-import { KeyRound, Languages, Mail, Settings2, UserRound } from 'lucide-react';
+import { CalendarClock, KeyRound, Languages, Mail, Settings2, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Modal } from '../../components/Modal';
 import { useI18n } from '../../i18n';
 import type { UserResponse } from '../../types/api';
+import { DateTimeSettings } from './DateTimeSettings';
 import { EmailChangeForm } from './EmailChangeForm';
 import { PasswordSettings } from './PasswordSettings';
 import { Preferences } from './Preferences';
@@ -19,6 +20,7 @@ const sections = [
   { id: 'email', label: 'email', icon: Mail },
   { id: 'security', label: 'password', icon: KeyRound },
   { id: 'language', label: 'preferences', icon: Languages },
+  { id: 'date-time', label: 'dateAndTime', icon: CalendarClock },
 ] as const;
 type SettingsTab = typeof sections[number]['id'];
 
@@ -36,7 +38,7 @@ export function UserSettingsModal({ user, onClose, onUserUpdated }: UserSettings
   }, []);
 
   const tabStyle = mobile
-    ? 'min-h-16 flex-col justify-center gap-1.5 border-b-2 px-0 text-center text-[12px] aria-selected:border-link'
+    ? 'min-h-16 flex-col gap-1.5 border-b-2 px-0 pt-2.5 text-center text-[12px] leading-tight text-balance max-[361px]:text-[11px] aria-selected:border-link'
     : 'min-h-11 gap-2.5 rounded-lg border px-3 text-left text-[13px] aria-selected:border-line aria-selected:bg-surface aria-selected:shadow-(--shadow-card) max-[741px]:gap-2 max-[741px]:px-2';
 
   function selectTab(id: SettingsTab) {
@@ -50,7 +52,7 @@ export function UserSettingsModal({ user, onClose, onUserUpdated }: UserSettings
       <div className="grid min-h-0 grid-cols-[208px_minmax(0,1fr)] max-[741px]:grid-cols-[178px_minmax(0,1fr)] max-[641px]:grid-cols-1 max-[641px]:grid-rows-[auto_minmax(0,1fr)]">
         <div role="tablist" aria-label={messages.settingsSections} aria-orientation={mobile ? 'horizontal' : 'vertical'}
           className={mobile
-            ? 'grid grid-cols-[1fr_1fr_minmax(66px,1fr)_minmax(112px,1.3fr)] gap-1 border-b border-line px-2'
+            ? 'grid grid-cols-[0.8fr_0.85fr_1fr_1.25fr_1.2fr] gap-0.5 border-b border-line px-1'
             : 'flex min-h-0 flex-col gap-1 overflow-y-auto border-r border-line bg-canvas px-3 py-5 max-[741px]:px-2'}>
           {sections.map(({ id, label, icon: Icon }, index) => (
             <button key={id} id={`account-tab-${id}`} role="tab" type="button"
@@ -84,6 +86,9 @@ export function UserSettingsModal({ user, onClose, onUserUpdated }: UserSettings
         </div>
         <div id="account-panel-language" role="tabpanel" aria-labelledby="account-tab-language" hidden={tab !== 'language'} className="min-h-0 min-w-0">
           <Preferences />
+        </div>
+        <div id="account-panel-date-time" role="tabpanel" aria-labelledby="account-tab-date-time" hidden={tab !== 'date-time'} className="min-h-0 min-w-0">
+          <DateTimeSettings />
         </div>
       </div>
     </Modal>

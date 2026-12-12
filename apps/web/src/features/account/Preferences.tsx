@@ -1,8 +1,9 @@
-import { CheckCircle2, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { Hint } from '../../components/Fields';
-import { ChoiceCard, settingsBody, SettingsFooter, settingsForm } from '../../components/Settings';
+import { ChoiceCard, settingsBody, settingsForm } from '../../components/Settings';
 import { setLanguage, useI18n } from '../../i18n';
 import { useTheme, type Theme } from '../theme/ThemeContext';
+import { PreferenceFooter } from './PreferenceFooter';
 
 function ThemePreview({ mode }: { mode: Theme }) {
   return (
@@ -71,12 +72,7 @@ export function Preferences() {
           </fieldset>
         </div>
       </div>
-      <SettingsFooter>
-        <div className="mr-auto flex items-center gap-2 text-[13px] text-muted">
-          <CheckCircle2 size={16} className="shrink-0 text-(--success)" aria-hidden="true" />
-          {messages.themeHint}
-        </div>
-      </SettingsFooter>
+      <PreferenceFooter />
     </div>
   );
 }

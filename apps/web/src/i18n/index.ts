@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { createDateTimeFormats, dateFormats, timeFormats, type DateFormat, type TimeFormat } from './dateTime';
 import { en } from './en';
 import { tr } from './tr';
 
-const storageKey = 'puruz_language';
+const languageKey = 'puruz_language';
+const dateKey = 'puruz_date_format';
+const timeKey = 'puruz_time_format';
 export type Locale = 'en' | 'tr';
 export type LanguagePreference = Locale | 'auto';
 export type Messages = typeof en;
@@ -18,9 +21,6 @@ function createCatalog(locale: Locale) {
     locale,
     messages,
     number,
-    shortDate: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }),
-    longDate: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }),
-    dateTime: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium' }),
     reportCount(count: number) {
       const noun = plural.select(count) === 'one' ? messages.oneReport : messages.manyReports;
       return `${number.format(count)} ${noun}`;
@@ -30,18 +30,26 @@ function createCatalog(locale: Locale) {
 
 const catalogs = { en: createCatalog('en'), tr: createCatalog('tr') };
 
-function readPreference(): LanguagePreference {
-  const value = localStorage.getItem(storageKey);
-  return value === 'en' || value === 'tr' ? value : 'auto';
+function readPreference<T extends string>(key: string, choices: readonly T[]) {
+  const value = localStorage.getItem(key);
+  return choices.find((choice) => choice === value) ?? 'auto';
 }
 
-function resolveLanguage(preference: LanguagePreference) {
-  const browserLocale: Locale = /^tr(?:-|$)/i.test(navigator.language) ? 'tr' : 'en';
-  return { preference, ...catalogs[preference === 'auto' ? browserLocale : preference] };
+function readPreferences() {
+  const browserLanguage = navigator.language || 'en';
+  const preference = readPreference(languageKey, ['en', 'tr']);
+  const dateFormat = readPreference(dateKey, dateFormats);
+  const timeFormat = readPreference(timeKey, timeFormats);
+  const browserLocale: Locale = /^tr(?:-|$)/i.test(browserLanguage) ? 'tr' : 'en';
+  return {
+    browserLanguage, preference, dateFormat, timeFormat,
+    ...catalogs[preference === 'auto' ? browserLocale : preference],
+    ...createDateTimeFormats(browserLanguage, dateFormat, timeFormat),
+  };
 }
 
 // Cache the snapshot so React can subscribe without rebuilding Intl formatters.
-let current = resolveLanguage(readPreference());
+let current = readPreferences();
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -49,22 +57,41 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function syncLanguage() {
-  const next = resolveLanguage(readPreference());
-  if (next.preference === current.preference && next.locale === current.locale) return;
+function syncPreferences() {
+  const next = readPreferences();
+  if (next.preference === current.preference && next.browserLanguage === current.browserLanguage &&
+      next.dateFormat === current.dateFormat && next.timeFormat === current.timeFormat) return;
   current = next;
   listeners.forEach((listener) => listener());
 }
 
-window.addEventListener('languagechange', syncLanguage);
+window.addEventListener('languagechange', syncPreferences);
 window.addEventListener('storage', (event) => {
-  if (event.key === storageKey || event.key === null) syncLanguage();
+  if (event.key === null || [languageKey, dateKey, timeKey].includes(event.key)) syncPreferences();
 });
 
+function savePreference(key: string, value: string) {
+  if (value === 'auto') localStorage.removeItem(key);
+  else localStorage.setItem(key, value);
+  syncPreferences();
+}
+
 export function setLanguage(value: LanguagePreference) {
-  if (value === 'auto') localStorage.removeItem(storageKey);
-  else localStorage.setItem(storageKey, value);
-  syncLanguage();
+  savePreference(languageKey, value);
+}
+
+export function setDateFormat(value: DateFormat) {
+  savePreference(dateKey, value);
+}
+
+export function setTimeFormat(value: TimeFormat) {
+  savePreference(timeKey, value);
+}
+
+export function resetDateTime() {
+  localStorage.removeItem(dateKey);
+  localStorage.removeItem(timeKey);
+  syncPreferences();
 }
 
 function getI18n() {

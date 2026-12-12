@@ -57,7 +57,7 @@ interface ProfileSettingsProps {
 }
 
 export function ProfileSettings({ user, onUserUpdated, onEditEmail, setBusy }: ProfileSettingsProps) {
-  const { messages, longDate } = useI18n();
+  const { messages, formatDate } = useI18n();
   const notify = useToast();
   const [displayName, setDisplayName] = useState(user.displayName);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? '');
@@ -188,7 +188,7 @@ export function ProfileSettings({ user, onUserUpdated, onEditEmail, setBusy }: P
             <CalendarDays size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <div className="flex flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-muted">{messages.memberSince}</span>
-              <time className="font-medium" dateTime={user.createdAt}>{longDate.format(new Date(user.createdAt))}</time>
+              <time className="font-medium" dateTime={user.createdAt}>{formatDate(new Date(user.createdAt))}</time>
             </div>
           </div>
         </div>

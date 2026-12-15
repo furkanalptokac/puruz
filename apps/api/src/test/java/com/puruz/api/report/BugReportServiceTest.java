@@ -172,10 +172,10 @@ class BugReportServiceTest {
     void searchValidatesOwnershipAndBoundsBeforeQuerying() {
         UUID owner = UUID.randomUUID();
         UUID project = UUID.randomUUID();
-        assertThatThrownBy(() -> bugReportService.listReports(owner, project, null, "login", 0, 20))
+        assertThatThrownBy(() -> bugReportService.listReports(owner, project, null, null, "login", 0, 20))
                 .isInstanceOf(ResourceNotFoundException.class);
         when(projectRepository.findByIdAndOwnerId(project, owner)).thenReturn(Optional.of(sampleProject(null)));
-        assertThatThrownBy(() -> bugReportService.listReports(owner, project, null, "a".repeat(201), 0, 20))
+        assertThatThrownBy(() -> bugReportService.listReports(owner, project, null, null, "a".repeat(201), 0, 20))
                 .isInstanceOf(com.puruz.api.common.BadRequestException.class);
         verifyNoInteractions(bugReportRepository);
     }
@@ -188,13 +188,13 @@ class BugReportServiceTest {
         ReflectionTestUtils.setField(project, "id", projectId);
 
         when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(project));
-        when(bugReportRepository.search(eq(projectId), eq(null), eq(null), any(Pageable.class)))
+        when(bugReportRepository.search(eq(projectId), eq(null), eq(null), eq(null), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        PageResponse<BugReportResponse> response = bugReportService.listReports(ownerId, projectId, null, "  ", -5, 500);
+        PageResponse<BugReportResponse> response = bugReportService.listReports(ownerId, projectId, null, null, "  ", -5, 500);
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(bugReportRepository).search(eq(projectId), eq(null), eq(null), pageableCaptor.capture());
+        verify(bugReportRepository).search(eq(projectId), eq(null), eq(null), eq(null), pageableCaptor.capture());
 
         assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(0);
         assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(100);

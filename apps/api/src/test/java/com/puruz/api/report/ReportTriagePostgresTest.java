@@ -37,16 +37,27 @@ class ReportTriagePostgresTest {
     }
 
     @Test
+    void filtersSeverityBeforePaging() {
+        Project project = project();
+        UUID chosen = submit(project, ReportSeverity.CRITICAL).getId();
+        submit(project, ReportSeverity.LOW);
+        var hits = reports.listReports(project.getOwner().getId(), project.getId(), null,
+                ReportSeverity.CRITICAL, null, 0, 1);
+        assertThat(hits.totalElements()).isOne();
+        assertThat(hits.items().getFirst().id()).isEqualTo(chosen);
+    }
+
+    @Test
     void searchCombinesWordsAcrossFieldsAndScopesBothPageAndCount() {
         Project project = project();
         UUID owner = project.getOwner().getId();
         submit(project(), ReportSeverity.HIGH);
         submit(project, ReportSeverity.LOW);
         submit(project, ReportSeverity.HIGH);
-        var hits = reports.listReports(owner, project.getId(), null, " spinner CHECKOUT ", 0, 1);
+        var hits = reports.listReports(owner, project.getId(), null, null, " spinner CHECKOUT ", 0, 1);
         assertThat(hits.items()).hasSize(1);
         assertThat(hits.totalElements()).isEqualTo(2);
-        assertThat(reports.listReports(owner, project.getId(), null, "private", 0, 20).items()).isEmpty();
-        assertThat(reports.listReports(owner, project.getId(), null, "checkout missing", 0, 20).items()).isEmpty();
+        assertThat(reports.listReports(owner, project.getId(), null, null, "private", 0, 20).items()).isEmpty();
+        assertThat(reports.listReports(owner, project.getId(), null, null, "checkout missing", 0, 20).items()).isEmpty();
     }
 }

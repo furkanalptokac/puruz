@@ -131,11 +131,11 @@ class BugReportWebTest {
                 Instant.now(),
                 Instant.now(), false, false, true, null
         );
-        when(bugReportService.listReports(userId, projectId, ReportStatus.OPEN, "checkout spinner", 0, 20))
+        when(bugReportService.listReports(userId, projectId, ReportStatus.OPEN, ReportSeverity.HIGH, "checkout spinner", 0, 20))
                 .thenReturn(new PageResponse<>(List.of(item), 0, 20, 1, 1));
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/reports", projectId)
-                        .param("status", "OPEN").param("q", "checkout spinner")
+                        .param("status", "OPEN").param("severity", "HIGH").param("q", "checkout spinner")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(reportId.toString()))

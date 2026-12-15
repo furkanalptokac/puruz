@@ -124,6 +124,7 @@ public class BugReportService {
             UUID ownerId,
             UUID projectId,
             ReportStatus status,
+            ReportSeverity severity,
             String query,
             int page,
             int size
@@ -138,7 +139,7 @@ public class BugReportService {
         if (terms != null && terms.length() > 200) {
             throw new BadRequestException(ErrorCode.SEARCH_TOO_LONG);
         }
-        Page<BugReport> result = bugReportRepository.search(projectId, status, terms, pageable);
+        Page<BugReport> result = bugReportRepository.search(projectId, status, severity, terms, pageable);
         return PageResponse.from(result.map(BugReportResponse::summary));
     }
 

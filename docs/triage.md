@@ -6,7 +6,7 @@ All routes require a bearer token and project ownership. Requests for another ow
 
 `GET /api/v1/projects/{projectId}/reports` accepts an optional `q` (up to 200 characters). All words must occur across the title and description, in any order. PostgreSQL uses its simple full-text dictionary. Blank input clears the search. Results exclude matches found only in private metadata.
 
-Use `status` to filter by a single status. Results are ordered by submission time and ID, newest first. `page` starts at zero and `size` defaults to 20 (1–100). The response includes `items`, `page`, `size`, `totalElements` and `totalPages`.
+Use `status` to filter by a single status. Set `severity` to `LOW`, `MEDIUM`, `HIGH` or `CRITICAL` to narrow the inbox. Results are ordered by submission time and ID, newest first. `page` starts at zero and `size` defaults to 20 (1–100). The response includes `items`, `page`, `size`, `totalElements` and `totalPages`.
 
 ## PostgreSQL integration tests
 

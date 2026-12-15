@@ -280,6 +280,7 @@ export const en = {
   created: 'Created',
   searchReports: 'Search titles and descriptions',
   clearSearch: 'Clear search',
+  severityFilter: 'Severity',
   inbox: 'Report inbox',
   refresh: 'Refresh reports',
   filter: 'Filter reports by status',

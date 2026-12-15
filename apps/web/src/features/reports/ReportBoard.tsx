@@ -6,6 +6,7 @@ import { useReportDetails } from './useReportDetails';
 import { requestError, useRequestError } from '../../i18n/useRequestError';
 import { ErrorAlert, Select } from '../../components/Fields';
 import { Button, IconButton } from '../../components/Button';
+import { SeverityFilter } from './SeverityFilter';
 import { SeverityBadge, StatusBadge } from './ReportBadges';
 import { useI18n } from '../../i18n';
 import { useToast } from '../../components/Toast';
@@ -31,6 +32,7 @@ import type {
   BugReportResponse,
   PageResponse,
   ProjectResponse,
+  ReportSeverity,
   ReportStatus,
 } from '../../types/api';
 import { EmbedCodeModal } from '../projects/EmbedCodeModal';
@@ -71,7 +73,8 @@ export function ReportBoard({
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
-  const filtered = statusFilter !== 'ALL' || Boolean(query);
+  const [severity, setSeverity] = useState<ReportSeverity>();
+  const filtered = Boolean(severity) || statusFilter !== 'ALL' || Boolean(query);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<BugReportResponse> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,6 +101,7 @@ export function ReportBoard({
     setInput('');
     setQuery('');
     setStatusFilter('ALL');
+    setSeverity(undefined);
     setPage(0);
     setSelectedReportId(null);
   }
@@ -120,7 +124,7 @@ export function ReportBoard({
         const response = await listProjectReports({
           projectId: project.id,
           status: statusFilter,
-          query, signal,
+          severity, query, signal,
           page,
           size: 20,
         });
@@ -145,7 +149,7 @@ export function ReportBoard({
 
     void loadReports();
     return () => controller.abort();
-  }, [project.id, statusFilter, query, page, refreshVersion]);
+  }, [project.id, statusFilter, severity, query, page, refreshVersion]);
 
   async function handleStatusChange(reportId: string, nextStatus: ReportStatus) {
     setBusyReportId(reportId);
@@ -259,33 +263,41 @@ export function ReportBoard({
           <RefreshCw size={15} strokeWidth={2} className={loading ? 'animate-spin [animation-duration:750ms]' : undefined} />
         </IconButton>
       </div>
-      <div className="flex flex-wrap items-center -mt-2 gap-1 border-b border-line max-[801px]:justify-between max-[801px]:gap-0" role="tablist" aria-label={messages.filter}>
-        {FILTER_TABS.map((tab, index) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={statusFilter === tab}
-            tabIndex={statusFilter === tab ? 0 : -1}
-            onKeyDown={(event) => {
-              const count = FILTER_TABS.length;
-              const targets: Record<string, number> = {
-                ArrowRight: (index + 1) % count,
-                ArrowLeft: (index + count - 1) % count,
-                Home: 0, End: count - 1,
-              };
-              const next = targets[event.key];
-              if (next === undefined) return;
-              event.preventDefault();
-              event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
-              changeFilter(FILTER_TABS[next]);
-            }}
-            className="shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent p-3 text-[13px] font-medium text-muted transition-colors hover:text-content focus-visible:-outline-offset-3 aria-selected:border-link aria-selected:font-semibold aria-selected:text-link max-[801px]:px-1 max-[361px]:text-[12px]"
-            onClick={() => changeFilter(tab)}
-          >
-            {messages[tab]}
-          </button>
-        ))}
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line max-[1120px]:pb-2">
+        <div className="flex flex-wrap items-center gap-1 max-[801px]:w-full max-[801px]:justify-between max-[801px]:gap-0" role="tablist" aria-label={messages.filter}>
+          {FILTER_TABS.map((tab, index) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab}
+              tabIndex={statusFilter === tab ? 0 : -1}
+              onKeyDown={(event) => {
+                const count = FILTER_TABS.length;
+                const targets: Record<string, number> = {
+                  ArrowRight: (index + 1) % count,
+                  ArrowLeft: (index + count - 1) % count,
+                  Home: 0, End: count - 1,
+                };
+                const next = targets[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
+                changeFilter(FILTER_TABS[next]);
+              }}
+              className="shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent p-3 text-[13px] font-medium text-muted transition-colors hover:text-content focus-visible:-outline-offset-3 aria-selected:border-link aria-selected:font-semibold aria-selected:text-link max-[801px]:px-1 max-[361px]:text-[12px]"
+              onClick={() => changeFilter(tab)}
+            >
+              {messages[tab]}
+            </button>
+          ))}
+        </div>
+
+        <SeverityFilter value={severity} onChange={next => {
+          setSeverity(next);
+          setPage(0);
+          setSelectedReportId(null);
+        }} />
       </div>
 
       {error && <ErrorAlert>{error}</ErrorAlert>}

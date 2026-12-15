@@ -1,8 +1,9 @@
-import type { BugReportResponse, PageResponse, ReportStatus } from '../types/api';
+import type { BugReportResponse, PageResponse, ReportSeverity, ReportStatus } from '../types/api';
 import { apiRequest } from './client';
 
 export interface ListReportsParams {
   projectId: string;
+  severity?: ReportSeverity;
   query?: string;
   signal?: AbortSignal;
   status?: ReportStatus | 'ALL';
@@ -13,6 +14,7 @@ export interface ListReportsParams {
 export function listProjectReports({
   projectId,
   status,
+  severity,
   query,
   signal,
   page = 0,
@@ -22,6 +24,7 @@ export function listProjectReports({
     page: String(page),
     size: String(size),
   });
+  if (severity) search.set('severity', severity);
   if (query) search.set('q', query);
   if (status && status !== 'ALL') {
     search.set('status', status);

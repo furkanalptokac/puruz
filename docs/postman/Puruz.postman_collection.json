@@ -376,6 +376,19 @@
           }
         },
         {
+          "name": "Search Reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports?q=checkout%20spinner"
+          }
+        },
+        {
           "name": "Get Report By ID",
           "request": {
             "method": "GET",

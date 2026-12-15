@@ -8,6 +8,7 @@ public enum ErrorCode {
     ACCOUNT_NOT_FOUND("Account not found"),
     USER_NOT_FOUND("User not found"),
     PROJECT_NOT_FOUND("Project not found"),
+    SEARCH_TOO_LONG("Search terms must not exceed 200 characters"),
     REPORT_NOT_FOUND("Bug report not found"),
     INVALID_AVATAR("Avatar must be a PNG, JPEG, or WebP data URL"),
     VERIFICATION_EXPIRED("This verification link has expired or was already used"),

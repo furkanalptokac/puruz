@@ -19,6 +19,8 @@ import {
   LoaderCircle,
   Mail,
   RefreshCw,
+  Search,
+  X,
   Settings,
   Trash2,
 } from 'lucide-react';
@@ -67,6 +69,9 @@ export function ReportBoard({
   const { formatDate, formatDateTime, formatInboxDate, messages, number, reportCount } = useI18n();
   const notify = useToast();
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
+  const [input, setInput] = useState('');
+  const [query, setQuery] = useState('');
+  const filtered = statusFilter !== 'ALL' || Boolean(query);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<BugReportResponse> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +84,24 @@ export function ReportBoard({
 
   const [refreshVersion, refreshReports] = useReducer((version: number) => version + 1, 0);
 
+  useEffect(() => {
+    if (input.trim() === query) return;
+    const timer = window.setTimeout(() => {
+      setQuery(input.trim());
+      setPage(0);
+      setSelectedReportId(null);
+    }, input.trim() ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [input, query]);
+
+  function clearFilters() {
+    setInput('');
+    setQuery('');
+    setStatusFilter('ALL');
+    setPage(0);
+    setSelectedReportId(null);
+  }
+
   function changeFilter(next: ReportStatus | 'ALL') {
     if (next === statusFilter) return;
     setStatusFilter(next);
@@ -87,20 +110,21 @@ export function ReportBoard({
   }
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     async function loadReports() {
       setLoading(true);
       setError(null);
-      setData(null);
       try {
         const response = await listProjectReports({
           projectId: project.id,
           status: statusFilter,
+          query, signal,
           page,
           size: 20,
         });
-        if (!active) return;
+        if (signal.aborted) return;
 
         // Deleting or reclassifying the last report can remove the current page.
         const lastPage = Math.max(0, response.totalPages - 1);
@@ -110,15 +134,18 @@ export function ReportBoard({
         }
         setData(response);
       } catch (err) {
-        if (active) setError(requestError(err, 'reportsFailed'));
+        if (!signal.aborted) {
+          setData(null);
+          setError(requestError(err, 'reportsFailed'));
+        }
       } finally {
-        if (active) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     }
 
     void loadReports();
-    return () => { active = false; };
-  }, [project.id, statusFilter, page, refreshVersion]);
+    return () => controller.abort();
+  }, [project.id, statusFilter, query, page, refreshVersion]);
 
   async function handleStatusChange(reportId: string, nextStatus: ReportStatus) {
     setBusyReportId(reportId);
@@ -208,8 +235,22 @@ export function ReportBoard({
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <h2 className="m-0 text-[18px] tracking-[-.025em]">{messages.inbox}</h2>
         {data && <span className="text-[12px] text-muted">{reportCount(data.totalElements)}</span>}
+        <div className="ml-auto flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-muted focus-within:border-link max-[621px]:order-last max-[621px]:w-full">
+          <Search size={15} aria-hidden="true" />
+          <input
+            aria-label={messages.searchReports}
+            placeholder={messages.searchReports}
+            maxLength={200}
+            value={input}
+            onChange={event => setInput(event.target.value)}
+            className="w-56 min-w-0 flex-1 bg-transparent text-[13px] text-content outline-none placeholder:text-muted"
+          />
+          <button type="button" aria-label={messages.clearSearch}
+            className="grid size-5 cursor-pointer place-items-center bg-transparent hover:text-content disabled:invisible"
+            disabled={!input} onClick={() => setInput('')}><X size={14} /></button>
+        </div>
         <IconButton
-          className="ml-auto"
+          className="max-[621px]:ml-auto"
           onClick={refreshReports}
           disabled={loading}
           aria-label={messages.refresh}
@@ -249,29 +290,29 @@ export function ReportBoard({
 
       {error && <ErrorAlert>{error}</ErrorAlert>}
 
-      {loading && <div className="rounded-[14px] border border-dashed border-line bg-surface px-6 py-10 text-center text-muted">{messages.loadingReports}</div>}
+      {loading && !data && <div className="rounded-[14px] border border-dashed border-line bg-surface px-6 py-10 text-center text-muted">{messages.loadingReports}</div>}
 
       {!loading && data && data.items.length === 0 && (
         <div className="rounded-[14px] border border-line bg-surface px-6 py-[clamp(48px,10vh,112px)] text-center text-muted">
           <div className="mx-auto mb-3.5 grid size-12 place-items-center rounded-[14px] border border-(--accent-border) bg-(--accent-soft) text-action" aria-hidden="true">
             <Inbox size={22} strokeWidth={1.8} />
           </div>
-          <h3 className="m-0 mb-2 text-content">{statusFilter === 'ALL' ? messages.ready : messages.noMatches}</h3>
+          <h3 className="m-0 mb-2 text-content">{!filtered ? messages.ready : messages.noMatches}</h3>
           <p className="mx-auto my-0 max-w-[440px] text-[14px] leading-[1.55]">
-            {statusFilter === 'ALL' ? messages.readyHint : messages.filterHint}
+            {!filtered ? messages.readyHint : messages.filterHint}
           </p>
           <Button
             className="mt-3.5"
-            onClick={() => statusFilter === 'ALL' ? setEmbedModalOpen(true) : changeFilter('ALL')}
+            onClick={() => !filtered ? setEmbedModalOpen(true) : clearFilters()}
           >
             <Code2 size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{statusFilter === 'ALL' ? messages.getSnippet : messages.allReports}</span>
+            <span>{!filtered ? messages.getSnippet : messages.allReports}</span>
           </Button>
         </div>
       )}
 
-      {!loading && data && data.items.length > 0 && (
-        <div data-reading={selectedReportId && selectedReport?.id === selectedReportId ? '' : undefined}
+      {data && data.items.length > 0 && (
+        <div aria-busy={loading} inert={loading} data-reading={selectedReportId && selectedReport?.id === selectedReportId ? '' : undefined}
           className="group grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] rounded-xl border border-line bg-surface min-[801px]:min-h-80 min-[801px]:flex-1 min-[801px]:[contain:size] max-[801px]:block">
           <div className="flex min-h-0 flex-col rounded-l-xl border-e border-line min-[801px]:overflow-y-auto min-[801px]:[scrollbar-gutter:stable] max-[801px]:overflow-hidden max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
             {data.items.map((report) => {

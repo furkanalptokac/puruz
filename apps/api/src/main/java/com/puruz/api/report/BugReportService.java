@@ -1,5 +1,6 @@
 package com.puruz.api.report;
 
+import com.puruz.api.common.BadRequestException;
 import com.puruz.api.common.ErrorCode;
 import com.puruz.api.common.PageResponse;
 import com.puruz.api.common.ResourceNotFoundException;
@@ -123,6 +124,7 @@ public class BugReportService {
             UUID ownerId,
             UUID projectId,
             ReportStatus status,
+            String query,
             int page,
             int size
     ) {
@@ -132,10 +134,11 @@ public class BugReportService {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(safePage, safeSize);
 
-        Page<BugReport> result = (status != null)
-                ? bugReportRepository.findAllByProjectIdAndStatusOrderByCreatedAtDesc(projectId, status, pageable)
-                : bugReportRepository.findAllByProjectIdOrderByCreatedAtDesc(projectId, pageable);
-
+        String terms = cleanOptional(query);
+        if (terms != null && terms.length() > 200) {
+            throw new BadRequestException(ErrorCode.SEARCH_TOO_LONG);
+        }
+        Page<BugReport> result = bugReportRepository.search(projectId, status, terms, pageable);
         return PageResponse.from(result.map(BugReportResponse::summary));
     }
 

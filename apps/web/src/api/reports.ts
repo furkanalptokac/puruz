@@ -3,6 +3,8 @@ import { apiRequest } from './client';
 
 export interface ListReportsParams {
   projectId: string;
+  query?: string;
+  signal?: AbortSignal;
   status?: ReportStatus | 'ALL';
   page?: number;
   size?: number;
@@ -11,6 +13,8 @@ export interface ListReportsParams {
 export function listProjectReports({
   projectId,
   status,
+  query,
+  signal,
   page = 0,
   size = 20,
 }: ListReportsParams): Promise<PageResponse<BugReportResponse>> {
@@ -18,11 +22,12 @@ export function listProjectReports({
     page: String(page),
     size: String(size),
   });
+  if (query) search.set('q', query);
   if (status && status !== 'ALL') {
     search.set('status', status);
   }
   return apiRequest<PageResponse<BugReportResponse>>(
-    `/api/v1/projects/${projectId}/reports?${search.toString()}`
+    `/api/v1/projects/${projectId}/reports?${search.toString()}`, { signal }
   );
 }
 

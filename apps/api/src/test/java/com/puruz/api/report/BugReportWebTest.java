@@ -148,6 +148,29 @@ class BugReportWebTest {
     }
 
     @Test
+    void activityRequiresAuthenticationAndValidatesCommentBody() throws Exception {
+        UUID owner = UUID.randomUUID();
+        UUID project = UUID.randomUUID();
+        UUID report = UUID.randomUUID();
+        String path = "/api/v1/projects/" + project + "/reports/" + report;
+        when(jwtService.parseToken("valid-token"))
+                .thenReturn(Optional.of(new AuthenticatedUser(owner, "owner@example.com")));
+        mockMvc.perform(get(path + "/activity").header("X-Puruz-Key", "pk_test"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post(path + "/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"hello\"}")).andExpect(status().isUnauthorized());
+        for (String invalid : List.of("   ", "x".repeat(2001))) {
+            mockMvc.perform(post(path + "/comments").header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"" + invalid + "\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(post(path + "/comments").header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"hello\"}"))
+                .andExpect(status().isCreated());
+        verify(bugReportService).addComment(owner, project, report, "hello");
+    }
+
+    @Test
     void deleteReport_returns204NoContentWhenAuthorized() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID projectId = UUID.randomUUID();

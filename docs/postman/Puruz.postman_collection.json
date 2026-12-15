@@ -415,6 +415,41 @@
           }
         },
         {
+          "name": "Add Internal Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports/{{reportId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"body\": \"Reproduced on mobile.\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read Report Activity",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports/{{reportId}}/activity?page=0&size=20"
+          }
+        },
+        {
           "name": "Get Report By ID",
           "request": {
             "method": "GET",

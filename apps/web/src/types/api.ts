@@ -101,3 +101,10 @@ export interface ProblemDetail {
   detail?: string;
   fieldErrors?: Record<string, string>;
 }
+
+export interface ReportActivityEntry {
+  id: string;
+  author: string;
+  createdAt: string;
+  body: string;
+}

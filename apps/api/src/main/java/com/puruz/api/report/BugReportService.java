@@ -10,6 +10,7 @@ import com.puruz.api.image.StoredImageRepository;
 import com.puruz.api.project.Project;
 import com.puruz.api.project.ProjectService;
 import com.puruz.api.storage.VerifiedStorage;
+import com.puruz.api.report.BugReportDtos.ActivityResponse;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
 import com.puruz.api.report.BugReportDtos.IngestReportRequest;
 import com.puruz.api.report.BugReportDtos.IngestReportResponse;
@@ -34,6 +35,7 @@ public class BugReportService {
     private final StoredImageRepository images;
     private final ImageStorage storage;
     private final RecordingRepository recordings;
+    private final ReportActivityRepository activities;
     private final VerifiedStorage files;
 
     public BugReportService(
@@ -42,11 +44,13 @@ public class BugReportService {
             StoredImageRepository images,
             ImageStorage storage,
             RecordingRepository recordings,
+            ReportActivityRepository activities,
             VerifiedStorage files
     ) {
         this.images = images;
         this.storage = storage;
         this.recordings = recordings;
+        this.activities = activities;
         this.files = files;
         this.bugReportRepository = bugReportRepository;
         this.projectService = projectService;
@@ -153,6 +157,29 @@ public class BugReportService {
         BugReport report = bugReportRepository.findByIdAndProjectId(reportId, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.REPORT_NOT_FOUND));
         return BugReportResponse.from(report);
+    }
+
+    private Project requireReport(UUID ownerId, UUID projectId, UUID reportId) {
+        Project project = projectService.getOwnedProjectOrThrow(ownerId, projectId);
+        if (!bugReportRepository.existsByIdAndProjectId(reportId, projectId)) {
+            throw new ResourceNotFoundException(ErrorCode.REPORT_NOT_FOUND);
+        }
+        return project;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ActivityResponse> activity(UUID ownerId, UUID projectId, UUID reportId, int page, int size) {
+        requireReport(ownerId, projectId, reportId);
+        Pageable bounds = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, MAX_PAGE_SIZE));
+        return PageResponse.from(activities.findByReportIdOrderByCreatedAtDescIdDesc(reportId, bounds)
+                .map(ActivityResponse::from));
+    }
+
+    @Transactional
+    public ActivityResponse addComment(UUID ownerId, UUID projectId, UUID reportId, String body) {
+        Project project = requireReport(ownerId, projectId, reportId);
+        ReportActivity entry = new ReportActivity(reportId, project.getOwner(), body.strip());
+        return ActivityResponse.from(activities.save(entry));
     }
 
     @Transactional

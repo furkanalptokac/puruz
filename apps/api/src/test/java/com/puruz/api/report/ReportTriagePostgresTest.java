@@ -38,6 +38,26 @@ class ReportTriagePostgresTest {
     }
 
     @Test
+    void commentsArePrivatePaginatedAndRemovedWithTheReport() {
+        Project project = project();
+        UUID owner = project.getOwner().getId();
+        UUID report = submit(project, ReportSeverity.HIGH).getId();
+        var saved = reports.addComment(owner, project.getId(), report, "  internal note  ");
+        assertThat(saved.author()).isEqualTo("Test owner");
+        assertThat(saved.body()).isEqualTo("internal note");
+        em.flush();
+        em.clear();
+        var page = reports.activity(owner, project.getId(), report, -1, 101);
+        assertThat(page.page()).isZero();
+        assertThat(page.size()).isEqualTo(100);
+        assertThat(page.items().getFirst().id()).isEqualTo(saved.id());
+        reports.deleteReport(owner, project.getId(), report);
+        em.flush();
+        em.clear();
+        assertThat(em.find(ReportActivity.class, saved.id())).isNull();
+    }
+
+    @Test
     void combinesSearchAndStatusWithAnySelectedSeverity() {
         Project project = project();
         var high = submit(project, ReportSeverity.HIGH);

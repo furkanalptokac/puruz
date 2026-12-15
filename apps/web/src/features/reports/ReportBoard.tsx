@@ -1,4 +1,5 @@
 import { cleanPageUrl } from '../../../../../packages/widget/src/diagnostics';
+import { ReportActivity } from './ReportActivity';
 import { ReportRecording } from './ReportRecording';
 import { ReportScreenshot } from './ReportScreenshot';
 import { TechnicalDetails } from './ReportTechnicalDetails';
@@ -71,6 +72,7 @@ export function ReportBoard({
 }: ReportBoardProps) {
   const { formatDate, formatDateTime, formatInboxDate, messages, number, reportCount } = useI18n();
   const notify = useToast();
+  const [drafts] = useState(() => new Map<string, string>());
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
@@ -183,6 +185,7 @@ export function ReportBoard({
     setError(null);
     try {
       await deleteReport(project.id, reportId);
+      drafts.delete(reportId);
       notify('reportDeleted');
       setPendingDeleteReport(null);
       if (selectedReportId === reportId) {
@@ -477,6 +480,8 @@ export function ReportBoard({
                   <TechnicalDetails key={selectedReport.id} diagnostics={detail.diagnostics} userAgent={selectedReport.userAgent} />
                 </div>
               )}
+              <ReportActivity key={`${selectedReport.id}-${refreshVersion}`} projectId={project.id} reportId={selectedReport.id}
+                drafts={drafts} />
             </article>
           )}
         </div>

@@ -1,4 +1,4 @@
-import type { BugReportResponse, PageResponse, ReportSeverity, ReportStatus } from '../types/api';
+import type { BugReportResponse, PageResponse, ReportActivityEntry, ReportSeverity, ReportStatus } from '../types/api';
 import { apiRequest } from './client';
 
 export interface ListReportsParams {
@@ -68,4 +68,16 @@ export function deleteReport(projectId: string, reportId: string): Promise<void>
   return apiRequest<void>(`/api/v1/projects/${projectId}/reports/${reportId}`, {
     method: 'DELETE',
   });
+}
+
+export function listActivity(projectId: string, reportId: string, page: number, signal: AbortSignal) {
+  return apiRequest<PageResponse<ReportActivityEntry>>(
+    `/api/v1/projects/${projectId}/reports/${reportId}/activity?page=${page}`, { signal }
+  );
+}
+
+export function addComment(projectId: string, reportId: string, body: string) {
+  return apiRequest<ReportActivityEntry>(
+    `/api/v1/projects/${projectId}/reports/${reportId}/comments`, { method: 'POST', body: { body } }
+  );
 }

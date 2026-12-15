@@ -2,8 +2,10 @@ package com.puruz.api.report;
 
 import com.puruz.api.auth.AuthenticatedUser;
 import com.puruz.api.common.PageResponse;
+import com.puruz.api.report.BugReportDtos.ActivityResponse;
 import com.puruz.api.report.BugReportDtos.BugReportResponse;
 import com.puruz.api.report.BugReportDtos.UpdateReportStatusRequest;
+import com.puruz.api.report.BugReportDtos.AddCommentRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,6 +56,28 @@ public class BugReportController {
             @PathVariable UUID reportId
     ) {
         return bugReportService.getReport(currentUser.id(), projectId, reportId);
+    }
+
+    @GetMapping("/{reportId}/activity")
+    public PageResponse<ActivityResponse> activity(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return bugReportService.activity(currentUser.id(), projectId, reportId, page, size);
+    }
+
+    @PostMapping("/{reportId}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ActivityResponse addComment(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID projectId,
+            @PathVariable UUID reportId,
+            @Valid @RequestBody AddCommentRequest request
+    ) {
+        return bugReportService.addComment(currentUser.id(), projectId, reportId, request.body());
     }
 
     @GetMapping("/{reportId}/recording")

@@ -62,12 +62,15 @@ class BugReportServiceTest {
     @Mock
     private StoredImageRepository images;
 
+    @Mock
+    private ReportActivityRepository activities;
+
     private BugReportService bugReportService;
 
     @BeforeEach
     void setUp() {
         ProjectService projectService = new ProjectService(projectRepository, userRepository);
-        bugReportService = new BugReportService(bugReportRepository, projectService, images, storage, recordings, files);
+        bugReportService = new BugReportService(bugReportRepository, projectService, images, storage, recordings, activities, files);
     }
 
     @Test
@@ -199,6 +202,19 @@ class BugReportServiceTest {
         assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(0);
         assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(100);
         assertThat(response.items()).isEmpty();
+    }
+
+    @Test
+    void privateActivityRequiresOwnershipAndTheMatchingReport() {
+        UUID owner = UUID.randomUUID();
+        UUID project = UUID.randomUUID();
+        UUID report = UUID.randomUUID();
+        assertThatThrownBy(() -> bugReportService.activity(owner, project, report, 0, 10))
+                .isInstanceOf(ResourceNotFoundException.class);
+        when(projectRepository.findByIdAndOwnerId(project, owner)).thenReturn(Optional.of(sampleProject(null)));
+        assertThatThrownBy(() -> bugReportService.addComment(owner, project, report, "Internal"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(activities);
     }
 
     @Test

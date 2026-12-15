@@ -53,6 +53,14 @@ public final class BugReportDtos {
         }
     }
 
+    public record AddCommentRequest(@NotBlank @Size(max = 2000) String body) {}
+
+    public record ActivityResponse(UUID id, String author, Instant createdAt, String body) {
+        static ActivityResponse from(ReportActivity entry) {
+            return new ActivityResponse(entry.getId(), entry.getAuthor(), entry.getCreatedAt(), entry.getBody());
+        }
+    }
+
     public record UpdateReportStatusRequest(
             @NotNull(message = "Status is required")
             ReportStatus status

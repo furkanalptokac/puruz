@@ -21,5 +21,7 @@ public interface BugReportRepository extends JpaRepository<BugReport, UUID> {
             """)
     Page<BugReport> search(UUID projectId, ReportStatus status, Set<ReportSeverity> severity, String terms, Pageable pageable);
 
+    boolean existsByIdAndProjectId(UUID id, UUID projectId);
+
     Optional<BugReport> findByIdAndProjectId(UUID id, UUID projectId);
 }

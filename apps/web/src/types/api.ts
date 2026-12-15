@@ -102,9 +102,11 @@ export interface ProblemDetail {
   fieldErrors?: Record<string, string>;
 }
 
-export interface ReportActivityEntry {
+export type ReportActivityEntry = {
   id: string;
   author: string;
   createdAt: string;
-  body: string;
-}
+} & (
+  | { kind: 'COMMENT'; body: string }
+  | { kind: 'STATUS_CHANGED'; fromStatus: ReportStatus; toStatus: ReportStatus }
+);

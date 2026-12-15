@@ -55,9 +55,14 @@ public final class BugReportDtos {
 
     public record AddCommentRequest(@NotBlank @Size(max = 2000) String body) {}
 
-    public record ActivityResponse(UUID id, String author, Instant createdAt, String body) {
+    public record ActivityResponse(
+            UUID id, String author, Instant createdAt, String kind,
+            String body, ReportStatus fromStatus, ReportStatus toStatus
+    ) {
         static ActivityResponse from(ReportActivity entry) {
-            return new ActivityResponse(entry.getId(), entry.getAuthor(), entry.getCreatedAt(), entry.getBody());
+            return new ActivityResponse(entry.getId(), entry.getAuthor(), entry.getCreatedAt(),
+                    entry.getFromStatus() == null ? "COMMENT" : "STATUS_CHANGED",
+                    entry.getBody(), entry.getFromStatus(), entry.getToStatus());
         }
     }
 

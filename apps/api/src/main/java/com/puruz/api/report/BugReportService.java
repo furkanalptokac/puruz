@@ -189,12 +189,14 @@ public class BugReportService {
             UUID reportId,
             ReportStatus newStatus
     ) {
-        projectService.getOwnedProjectOrThrow(ownerId, projectId);
-        BugReport report = bugReportRepository.findByIdAndProjectId(reportId, projectId)
+        Project project = projectService.getOwnedProjectOrThrow(ownerId, projectId);
+        BugReport report = bugReportRepository.findForUpdate(reportId, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.REPORT_NOT_FOUND));
+        if (report.getStatus() == newStatus) return BugReportResponse.from(report);
 
+        activities.save(ReportActivity.transition(reportId, project.getOwner(), report.getStatus(), newStatus));
         report.updateStatus(newStatus);
-        BugReport saved = bugReportRepository.save(report);
+        BugReport saved = bugReportRepository.saveAndFlush(report);
         return BugReportResponse.from(saved);
     }
 

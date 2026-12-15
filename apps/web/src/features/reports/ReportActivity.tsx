@@ -1,4 +1,4 @@
-import { LockKeyhole, MessageSquareText, Send } from 'lucide-react';
+import { ArrowRightLeft, CircleDot, LockKeyhole, MessageSquareText, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { addComment, listActivity } from '../../api/reports';
 import { Button } from '../../components/Button';
@@ -8,10 +8,11 @@ import type { ReportActivityEntry } from '../../types/api';
 interface Props {
   projectId: string;
   reportId: string;
+  submittedAt: string;
   drafts: Map<string, string>;
 }
 
-export function ReportActivity({ projectId, reportId, drafts }: Props) {
+export function ReportActivity({ projectId, reportId, drafts, submittedAt }: Props) {
   const { messages, formatDateTime } = useI18n();
   const [body, setBody] = useState(() => drafts.get(reportId) ?? '');
   const [saving, setSaving] = useState(false);
@@ -62,11 +63,11 @@ export function ReportActivity({ projectId, reportId, drafts }: Props) {
   }
 
   return (
-    <section aria-label={messages.internalNotes} className="mt-5 border-t border-line pt-4">
+    <section aria-label={messages.activity} className="mt-5 border-t border-line pt-4">
       <h4 className="m-0 mb-3 flex items-center gap-2 text-[14px]">
-        <MessageSquareText size={16} aria-hidden="true" />{messages.internalNotes}
+        <MessageSquareText size={16} aria-hidden="true" />{messages.activity}
       </h4>
-      <form className="rounded-xl border border-line bg-canvas p-2.5 focus-within:border-link"
+      <form aria-label={messages.internalNotes} className="rounded-xl border border-line bg-canvas p-2.5 focus-within:border-link"
         onSubmit={event => { event.preventDefault(); void submit(); }}>
         <textarea value={body} aria-label={messages.noteHint} placeholder={messages.noteHint}
           rows={2} maxLength={2000} disabled={saving}
@@ -88,16 +89,35 @@ export function ReportActivity({ projectId, reportId, drafts }: Props) {
         </div>
         {saveFailed && <div className="mt-2 text-xs text-danger" role="alert">{messages.noteFailure}</div>}
       </form>
-      <ol className="m-0 list-none p-0">
-        {entries.map(entry => (
-          <li key={entry.id} className="mt-4 text-[13px]">
-            <div className="flex flex-wrap items-center gap-2">
-              <strong>{entry.author}</strong>
-              <time className="text-[11px] text-muted" dateTime={entry.createdAt}>{formatDateTime(new Date(entry.createdAt))}</time>
-            </div>
-            <p className="m-0 mt-1 leading-relaxed whitespace-pre-wrap">{entry.body}</p>
+      <ol className="m-0 mt-4 list-none p-0 text-[13px]">
+        {entries.map(entry => {
+          const note = entry.kind === 'COMMENT';
+          const Icon = note ? MessageSquareText : ArrowRightLeft;
+          return (
+            <li key={entry.id} className="relative ml-2 border-l border-line pb-4 pl-5">
+              <span className="absolute top-0 -left-2.5 grid size-5 place-items-center bg-surface text-muted">
+                <Icon size={14} aria-hidden="true" />
+              </span>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-muted">
+                <span className="leading-5">
+                  <strong className="font-semibold text-content">{entry.author}</strong>
+                  {!note && ` ${messages.changedStatus(messages[entry.fromStatus], messages[entry.toStatus])}`}
+                </span>
+                <time className="text-[11px]" dateTime={entry.createdAt}>
+                  {formatDateTime(new Date(entry.createdAt))}
+                </time>
+              </div>
+              {note && <p className="m-0 mt-1 leading-relaxed whitespace-pre-wrap">{entry.body}</p>}
+            </li>
+          );
+        })}
+        {!loading && !failed && !more && (
+          <li className="relative ml-2 flex flex-wrap items-baseline justify-between gap-x-2 pl-5 leading-5 text-muted">
+            <CircleDot aria-hidden="true" size={14} className="absolute top-0.75 -left-1.5" />
+            {messages.reportCreated}
+            <time className="text-[11px]" dateTime={submittedAt}>{formatDateTime(new Date(submittedAt))}</time>
           </li>
-        ))}
+        )}
       </ol>
       {loading && <span role="status" className="sr-only">{messages.loadingActivity}</span>}
       {failed && <div className="mt-3 flex items-center gap-2 text-xs text-danger" role="alert">

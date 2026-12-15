@@ -15,6 +15,10 @@ For an isolated database, set `PURUZ_TEST_POSTGRES_URL` to a disposable PostgreS
 ## Internal comments
 
 - `POST /api/v1/projects/{projectId}/reports/{reportId}/comments` accepts `{"body":"Reproduced on mobile."}`, a nonblank plain-text comment up to 2,000 characters. Returns 201 and the saved entry. Invalid input returns 400.
-- `GET /api/v1/projects/{projectId}/reports/{reportId}/activity` returns a page of entries with `id`, `author` (display name), `createdAt` and `body`, newest first. Pagination follows the inbox limits.
+- `GET /api/v1/projects/{projectId}/reports/{reportId}/activity` returns a page of entries with `id`, `author` (display name), `createdAt` and `kind`, newest first. A `COMMENT` includes `body`. A `STATUS_CHANGED` entry includes `fromStatus` and `toStatus`. Unused fields are null. Pagination follows the inbox limits.
 
 Both endpoints require dashboard authentication (401 without it). A missing or mismatched report returns 404. The widget cannot read or post comments. Deleting a report removes its entries.
+
+## History
+
+`PATCH /api/v1/projects/{projectId}/reports/{reportId}/status` records the actor and transition in the same transaction as the report update. Setting the current status again produces no entry. The dashboard uses `createdAt` for the submission event. Status changes before migration V14 are unavailable.

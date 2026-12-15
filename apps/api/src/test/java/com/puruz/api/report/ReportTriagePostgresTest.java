@@ -38,6 +38,27 @@ class ReportTriagePostgresTest {
     }
 
     @Test
+    void timelineShowsRealTransitionsOnlyAndPreservesNotes() {
+        Project project = project();
+        UUID owner = project.getOwner().getId();
+        UUID id = project.getId();
+        UUID report = submit(project, ReportSeverity.HIGH).getId();
+        reports.updateStatus(owner, id, report, ReportStatus.OPEN);
+        reports.addComment(owner, id, report, "Investigating");
+        reports.updateStatus(owner, id, report, ReportStatus.IN_PROGRESS);
+        reports.updateStatus(owner, id, report, ReportStatus.IN_PROGRESS);
+        reports.updateStatus(owner, id, report, ReportStatus.RESOLVED);
+        em.flush();
+        em.clear();
+        var events = reports.activity(owner, id, report, 0, 20).items();
+        assertThat(events).extracting(BugReportDtos.ActivityResponse::kind)
+                .containsExactly("STATUS_CHANGED", "STATUS_CHANGED", "COMMENT");
+        assertThat(events.getFirst().fromStatus()).isEqualTo(ReportStatus.IN_PROGRESS);
+        assertThat(events.getFirst().toStatus()).isEqualTo(ReportStatus.RESOLVED);
+        assertThat(events.getLast().body()).isEqualTo("Investigating");
+    }
+
+    @Test
     void commentsArePrivatePaginatedAndRemovedWithTheReport() {
         Project project = project();
         UUID owner = project.getOwner().getId();

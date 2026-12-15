@@ -3,6 +3,8 @@ package com.puruz.api.report;
 import com.puruz.api.auth.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -28,8 +30,16 @@ public class ReportActivity {
     @JoinColumn(name = "actor_id", nullable = false, updatable = false)
     private User actor;
 
-    @Column(nullable = false, columnDefinition = "TEXT", updatable = false)
+    @Column(columnDefinition = "TEXT", updatable = false)
     private String body;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "from_status", length = 32, updatable = false)
+    private ReportStatus fromStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "to_status", length = 32, updatable = false)
+    private ReportStatus toStatus;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -43,6 +53,15 @@ public class ReportActivity {
         this.createdAt = Instant.now();
     }
 
+    static ReportActivity transition(UUID reportId, User actor, ReportStatus from, ReportStatus to) {
+        ReportActivity event = new ReportActivity(reportId, actor, null);
+        event.fromStatus = from;
+        event.toStatus = to;
+        return event;
+    }
+
+    public ReportStatus getFromStatus() { return fromStatus; }
+    public ReportStatus getToStatus() { return toStatus; }
     public UUID getId() { return id; }
     public String getAuthor() { return actor.getDisplayName(); }
     public String getBody() { return body; }

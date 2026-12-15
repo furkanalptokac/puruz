@@ -480,8 +480,8 @@ export function ReportBoard({
                   <TechnicalDetails key={selectedReport.id} diagnostics={detail.diagnostics} userAgent={selectedReport.userAgent} />
                 </div>
               )}
-              <ReportActivity key={`${selectedReport.id}-${refreshVersion}`} projectId={project.id} reportId={selectedReport.id}
-                drafts={drafts} />
+              <ReportActivity key={`${selectedReport.id}-${selectedReport.status}-${refreshVersion}`} projectId={project.id} reportId={selectedReport.id}
+                submittedAt={selectedReport.createdAt} drafts={drafts} />
             </article>
           )}
         </div>

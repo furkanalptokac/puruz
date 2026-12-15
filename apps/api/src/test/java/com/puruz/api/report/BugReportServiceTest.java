@@ -237,12 +237,16 @@ class BugReportServiceTest {
         ReflectionTestUtils.setField(report, "id", reportId);
 
         when(projectRepository.findByIdAndOwnerId(projectId, ownerId)).thenReturn(Optional.of(project));
-        when(bugReportRepository.findByIdAndProjectId(reportId, projectId)).thenReturn(Optional.of(report));
-        when(bugReportRepository.save(any(BugReport.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bugReportRepository.findForUpdate(reportId, projectId)).thenReturn(Optional.of(report));
+        when(bugReportRepository.saveAndFlush(any(BugReport.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BugReportResponse updated = bugReportService.updateStatus(ownerId, projectId, reportId, ReportStatus.RESOLVED);
 
         assertThat(updated.status()).isEqualTo(ReportStatus.RESOLVED);
+        var event = ArgumentCaptor.forClass(ReportActivity.class);
+        verify(activities).save(event.capture());
+        assertThat(event.getValue().getFromStatus()).isEqualTo(ReportStatus.OPEN);
+        assertThat(event.getValue().getToStatus()).isEqualTo(ReportStatus.RESOLVED);
     }
 
     private IngestReportRequest sampleIngestRequest() {

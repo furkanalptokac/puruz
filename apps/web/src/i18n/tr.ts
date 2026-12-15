@@ -283,6 +283,7 @@ export const tr = {
   searchReports: 'Başlık ve açıklamada ara',
   clearSearch: 'Aramayı temizle',
   severityFilter: 'Önem derecesi',
+  clearFilters: 'Filtreleri temizle',
   inbox: 'Gelen bildirimler',
   refresh: 'Bildirimleri yenile',
   filter: 'Bildirimleri duruma göre filtrele',

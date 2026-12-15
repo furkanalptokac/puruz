@@ -402,6 +402,19 @@
           }
         },
         {
+          "name": "Combine Search, Status and Severities",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/reports?q=checkout&status=OPEN&severity=HIGH&severity=CRITICAL"
+          }
+        },
+        {
           "name": "Get Report By ID",
           "request": {
             "method": "GET",

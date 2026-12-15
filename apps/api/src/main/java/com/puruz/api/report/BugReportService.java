@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -124,7 +126,7 @@ public class BugReportService {
             UUID ownerId,
             UUID projectId,
             ReportStatus status,
-            ReportSeverity severity,
+            Set<ReportSeverity> severity,
             String query,
             int page,
             int size
@@ -135,11 +137,13 @@ public class BugReportService {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(safePage, safeSize);
 
-        String terms = cleanOptional(query);
-        if (terms != null && terms.length() > 200) {
+        String terms = query == null ? "" : query.strip();
+        if (terms.length() > 200) {
             throw new BadRequestException(ErrorCode.SEARCH_TOO_LONG);
         }
-        Page<BugReport> result = bugReportRepository.search(projectId, status, severity, terms, pageable);
+        Set<ReportSeverity> levels = severity == null || severity.isEmpty()
+                ? EnumSet.allOf(ReportSeverity.class) : severity;
+        Page<BugReport> result = bugReportRepository.search(projectId, status, levels, terms, pageable);
         return PageResponse.from(result.map(BugReportResponse::summary));
     }
 

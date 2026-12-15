@@ -281,6 +281,7 @@ export const en = {
   searchReports: 'Search titles and descriptions',
   clearSearch: 'Clear search',
   severityFilter: 'Severity',
+  clearFilters: 'Clear filters',
   inbox: 'Report inbox',
   refresh: 'Refresh reports',
   filter: 'Filter reports by status',

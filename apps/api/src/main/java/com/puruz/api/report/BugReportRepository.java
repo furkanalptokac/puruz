@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface BugReportRepository extends JpaRepository<BugReport, UUID> {
@@ -14,11 +15,11 @@ public interface BugReportRepository extends JpaRepository<BugReport, UUID> {
             select r from BugReport r
             where r.project.id = :projectId
               and (:status is null or r.status = :status)
-              and (:severity is null or r.severity = :severity)
-              and (:terms is null or function('report_matches', r.title, r.description, :terms) = true)
+              and r.severity in :severity
+              and (:terms = '' or function('report_matches', r.title, r.description, :terms) = true)
             order by r.createdAt desc, r.id desc
             """)
-    Page<BugReport> search(UUID projectId, ReportStatus status, ReportSeverity severity, String terms, Pageable pageable);
+    Page<BugReport> search(UUID projectId, ReportStatus status, Set<ReportSeverity> severity, String terms, Pageable pageable);
 
     Optional<BugReport> findByIdAndProjectId(UUID id, UUID projectId);
 }

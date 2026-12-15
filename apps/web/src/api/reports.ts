@@ -3,7 +3,7 @@ import { apiRequest } from './client';
 
 export interface ListReportsParams {
   projectId: string;
-  severity?: ReportSeverity;
+  severity?: ReportSeverity[];
   query?: string;
   signal?: AbortSignal;
   status?: ReportStatus | 'ALL';
@@ -24,7 +24,7 @@ export function listProjectReports({
     page: String(page),
     size: String(size),
   });
-  if (severity) search.set('severity', severity);
+  for (const level of severity ?? []) search.append('severity', level);
   if (query) search.set('q', query);
   if (status && status !== 'ALL') {
     search.set('status', status);

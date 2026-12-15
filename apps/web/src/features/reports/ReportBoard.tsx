@@ -20,6 +20,7 @@ import {
   LoaderCircle,
   Mail,
   RefreshCw,
+  FilterX,
   Search,
   X,
   Settings,
@@ -73,8 +74,8 @@ export function ReportBoard({
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
-  const [severity, setSeverity] = useState<ReportSeverity>();
-  const filtered = Boolean(severity) || statusFilter !== 'ALL' || Boolean(query);
+  const [severity, setSeverity] = useState<ReportSeverity[]>([]);
+  const filtered = severity.length > 0 || statusFilter !== 'ALL' || Boolean(query);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PageResponse<BugReportResponse> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,7 +102,7 @@ export function ReportBoard({
     setInput('');
     setQuery('');
     setStatusFilter('ALL');
-    setSeverity(undefined);
+    setSeverity([]);
     setPage(0);
     setSelectedReportId(null);
   }
@@ -255,6 +256,14 @@ export function ReportBoard({
         </div>
         <IconButton
           className="max-[621px]:ml-auto"
+          aria-label={messages.clearFilters}
+          title={messages.clearFilters}
+          disabled={!filtered && !input}
+          onClick={clearFilters}
+        >
+          <FilterX size={15} />
+        </IconButton>
+        <IconButton
           onClick={refreshReports}
           disabled={loading}
           aria-label={messages.refresh}
@@ -317,7 +326,7 @@ export function ReportBoard({
             className="mt-3.5"
             onClick={() => !filtered ? setEmbedModalOpen(true) : clearFilters()}
           >
-            <Code2 size={15} strokeWidth={2} aria-hidden="true" />
+            {filtered ? <FilterX size={15} /> : <Code2 size={15} aria-hidden="true" />}
             <span>{!filtered ? messages.getSnippet : messages.allReports}</span>
           </Button>
         </div>

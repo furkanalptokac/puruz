@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,12 +38,37 @@ class ReportTriagePostgresTest {
     }
 
     @Test
+    void combinesSearchAndStatusWithAnySelectedSeverity() {
+        Project project = project();
+        var high = submit(project, ReportSeverity.HIGH);
+        var critical = submit(project, ReportSeverity.CRITICAL);
+        submit(project, ReportSeverity.LOW);
+        submit(project, ReportSeverity.CRITICAL).updateStatus(ReportStatus.CLOSED);
+        em.persist(new BugReport(project, "Other", "Other description", ReportSeverity.HIGH,
+                null, null, null, null));
+        var hits = reports.listReports(project.getOwner().getId(), project.getId(), ReportStatus.OPEN,
+                Set.of(ReportSeverity.HIGH, ReportSeverity.CRITICAL), "spinner", 0, 20);
+        assertThat(hits.items()).extracting(BugReportDtos.BugReportResponse::id)
+                .containsExactlyInAnyOrder(high.getId(), critical.getId());
+    }
+
+    @Test
+    void emptySearchDoesNotDependOnPriorQueryBindings() {
+        Project project = project();
+        submit(project, ReportSeverity.MEDIUM);
+        UUID owner = project.getOwner().getId();
+        for (String query : new String[]{null, "checkout", "   ", null}) {
+            assertThat(reports.listReports(owner, project.getId(), null, null, query, 0, 20).totalElements()).isOne();
+        }
+    }
+
+    @Test
     void filtersSeverityBeforePaging() {
         Project project = project();
         UUID chosen = submit(project, ReportSeverity.CRITICAL).getId();
         submit(project, ReportSeverity.LOW);
         var hits = reports.listReports(project.getOwner().getId(), project.getId(), null,
-                ReportSeverity.CRITICAL, null, 0, 1);
+                Set.of(ReportSeverity.CRITICAL), null, 0, 1);
         assertThat(hits.totalElements()).isOne();
         assertThat(hits.items().getFirst().id()).isEqualTo(chosen);
     }

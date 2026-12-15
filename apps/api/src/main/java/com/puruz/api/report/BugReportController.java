@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -37,7 +38,7 @@ public class BugReportController {
             @AuthenticationPrincipal AuthenticatedUser currentUser,
             @PathVariable UUID projectId,
             @RequestParam(required = false) ReportStatus status,
-            @RequestParam(required = false) ReportSeverity severity,
+            @RequestParam(required = false) Set<ReportSeverity> severity,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size

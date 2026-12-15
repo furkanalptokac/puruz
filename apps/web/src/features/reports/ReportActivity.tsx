@@ -1,4 +1,5 @@
 import { ArrowRightLeft, CircleDot, LockKeyhole, MessageSquareText, Send } from 'lucide-react';
+import { sendNote } from './shortcuts';
 import { useEffect, useState } from 'react';
 import { addComment, listActivity } from '../../api/reports';
 import { Button } from '../../components/Button';
@@ -70,6 +71,14 @@ export function ReportActivity({ projectId, reportId, drafts, submittedAt }: Pro
       <form aria-label={messages.internalNotes} className="rounded-xl border border-line bg-canvas p-2.5 focus-within:border-link"
         onSubmit={event => { event.preventDefault(); void submit(); }}>
         <textarea value={body} aria-label={messages.noteHint} placeholder={messages.noteHint}
+          onKeyDown={event => {
+            if (sendNote(event.nativeEvent)) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            } else if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+              event.currentTarget.blur();
+            }
+          }}
           rows={2} maxLength={2000} disabled={saving}
           className="block w-full resize-y bg-transparent p-0 font-sans text-[13px] leading-relaxed text-content outline-none placeholder:text-muted"
           onChange={event => {

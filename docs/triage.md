@@ -22,3 +22,7 @@ Both endpoints require dashboard authentication (401 without it). A missing or m
 ## History
 
 `PATCH /api/v1/projects/{projectId}/reports/{reportId}/status` records the actor and transition in the same transaction as the report update. Setting the current status again produces no entry. The dashboard uses `createdAt` for the submission event. Status changes before migration V14 are unavailable.
+
+## Dashboard shortcuts
+
+Press `?` to see shortcuts, `/` to search, `J` or `K` to move between reports on the current page, and `C` to focus the internal note. Send a note with Command+Enter or Ctrl+Enter. Escape leaves the search or note field and can return to the list on small screens. Single-key shortcuts pause while editing or using dialogs and media controls.

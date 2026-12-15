@@ -1,4 +1,6 @@
 import { cleanPageUrl } from '../../../../../packages/widget/src/diagnostics';
+import { ShortcutHelp } from './ShortcutHelp';
+import { adjacentReport, inboxCommand } from './shortcuts';
 import { ReportActivity } from './ReportActivity';
 import { ReportRecording } from './ReportRecording';
 import { ReportScreenshot } from './ReportScreenshot';
@@ -18,6 +20,7 @@ import {
   Code2,
   Globe,
   Inbox,
+  Keyboard,
   LoaderCircle,
   Mail,
   RefreshCw,
@@ -74,6 +77,9 @@ export function ReportBoard({
   const notify = useToast();
   const [drafts] = useState(() => new Map<string, string>());
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'ALL'>('ALL');
+  const [helpOpen, setHelpOpen] = useState(false);
+  const searchField = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [severity, setSeverity] = useState<ReportSeverity[]>([]);
@@ -204,8 +210,48 @@ export function ReportBoard({
   const selectedReport = detail.report;
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [page, query, severity, statusFilter]);
+  useLayoutEffect(() => {
     if (panel.current) panel.current.scrollTop = 0;
   }, [selectedReport?.id]);
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target;
+      const editing = target instanceof HTMLElement && (target.isContentEditable ||
+        Boolean(target.closest('input, textarea, select, video, audio, [role="textbox"]')));
+      const command = inboxCommand(event, editing, Boolean(document.querySelector('dialog[open]')));
+      if (!command) return;
+      const mobile = window.matchMedia('(max-width: 800px)').matches;
+      if (command === 'search') {
+        searchField.current?.focus();
+        searchField.current?.select();
+      } else if (command === 'help') {
+        setHelpOpen(true);
+      } else if (command === 'back') {
+        if (!mobile || !selectedReportId) return;
+        setSelectedReportId(null);
+      } else if (loading || !data?.items.length) {
+        return;
+      } else if (command === 'comment') {
+        if (detail.switching || (mobile && !selectedReportId)) return;
+        panel.current?.querySelector('textarea')?.focus();
+      } else {
+        const id = adjacentReport(data.items.map(report => report.id), selectedReportId, command);
+        if (!id) return;
+        setSelectedReportId(id);
+        if (!mobile) {
+          const button = list.current?.querySelector<HTMLButtonElement>(`[data-report="${id}"]`);
+          button?.focus({ preventScroll: true });
+          button?.scrollIntoView({ block: 'nearest' });
+        }
+      }
+      event.preventDefault();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [data, selectedReportId, loading, detail.switching]);
+
   const pageUrl = cleanPageUrl(selectedReport?.pageUrl);
 
   return (
@@ -241,11 +287,20 @@ export function ReportBoard({
       </header>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        <h2 className="m-0 text-[18px] tracking-[-.025em]">{messages.inbox}</h2>
-        {data && <span className="text-[12px] text-muted">{reportCount(data.totalElements)}</span>}
-        <div className="ml-auto flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-muted focus-within:border-link max-[621px]:order-last max-[621px]:w-full">
+        <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2 max-[371px]:flex-col">
+          <h2 className="m-0 text-[18px] tracking-[-.025em]">{messages.inbox}</h2>
+          <span aria-live="polite" className="text-[12px] text-muted">
+            {data && reportCount(data.totalElements)}
+          </span>
+        </div>
+        <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-muted focus-within:border-link max-[981px]:order-last max-[981px]:w-full">
           <Search size={15} aria-hidden="true" />
           <input
+            ref={searchField}
+            aria-keyshortcuts="/"
+            onKeyDown={event => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+            }}
             aria-label={messages.searchReports}
             placeholder={messages.searchReports}
             maxLength={200}
@@ -257,8 +312,11 @@ export function ReportBoard({
             className="grid size-5 cursor-pointer place-items-center bg-transparent hover:text-content disabled:invisible"
             disabled={!input} onClick={() => setInput('')}><X size={14} /></button>
         </div>
+        <IconButton className="max-[801px]:hidden" aria-label={messages.shortcuts}
+          title={`${messages.shortcuts} (?)`} onClick={() => setHelpOpen(true)}>
+          <Keyboard size={16} />
+        </IconButton>
         <IconButton
-          className="max-[621px]:ml-auto"
           aria-label={messages.clearFilters}
           title={messages.clearFilters}
           disabled={!filtered && !input}
@@ -338,13 +396,14 @@ export function ReportBoard({
       {data && data.items.length > 0 && (
         <div aria-busy={loading} inert={loading} data-reading={selectedReportId && selectedReport?.id === selectedReportId ? '' : undefined}
           className="group grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] rounded-xl border border-line bg-surface min-[801px]:min-h-80 min-[801px]:flex-1 min-[801px]:[contain:size] max-[801px]:block">
-          <div className="flex min-h-0 flex-col rounded-l-xl border-e border-line min-[801px]:overflow-y-auto min-[801px]:[scrollbar-gutter:stable] max-[801px]:overflow-hidden max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
+          <div ref={list} className="flex min-h-0 flex-col rounded-l-xl border-e border-line min-[801px]:overflow-y-auto min-[801px]:[scrollbar-gutter:stable] max-[801px]:overflow-hidden max-[801px]:rounded-xl max-[801px]:border-0 max-[801px]:group-data-reading:hidden">
             {data.items.map((report) => {
               const isSelected = selectedReport?.id === report.id;
               const createdAt = new Date(report.createdAt);
               return (
                 <button
                   key={report.id}
+                  data-report={report.id}
                   type="button"
                   aria-current={isSelected || undefined}
                   className="relative flex w-full shrink-0 cursor-pointer flex-col items-stretch gap-2 border-b border-line bg-surface p-4.5 text-left wrap-anywhere transition-colors hover:bg-subtle focus-visible:-outline-offset-3 min-[801px]:aria-current:bg-(--selection) min-[801px]:aria-current:shadow-[inset_3px_0_var(--link)]"
@@ -486,6 +545,8 @@ export function ReportBoard({
           )}
         </div>
       )}
+
+      {helpOpen && <ShortcutHelp onDismiss={() => setHelpOpen(false)} />}
 
       <EmbedCodeModal
         open={embedModalOpen}

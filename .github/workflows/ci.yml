@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_DB: puruz_test
           POSTGRES_USER: puruz_test
@@ -93,6 +93,11 @@ jobs:
           pipx install podman-compose==1.5.0
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           podman info --format '{{.Host.Security.Rootless}}' | grep true
+      # Keep developer defaults intact. Shared runners can exhaust Docker Hub limits.
+      - name: Use the ECR mirror of Docker Official Images
+        run: |
+          sed -i 's|docker.io/library/|public.ecr.aws/docker/library/|g' \
+            docker-compose.yml docker-compose.prod.yml apps/api/Dockerfile apps/web/Dockerfile
       - name: Check development PostgreSQL
         run: |
           node scripts/db.mjs up

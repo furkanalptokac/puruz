@@ -29,5 +29,23 @@
   },
   "dependencies": {
     "tslib": "^2.8.1"
+  },
+  "description": "Standalone Angular component for the Pürüz bug report widget",
+  "license": "MIT",
+  "homepage": "https://furkanalptokac.github.io/puruz/docs/widget-integrations/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/furkanalptokac/puruz.git",
+    "directory": "packages/angular"
+  },
+  "bugs": {
+    "url": "https://github.com/furkanalptokac/puruz/issues"
+  },
+  "files": [
+    "dist/index.d.ts",
+    "dist/index.js"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

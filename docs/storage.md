@@ -4,7 +4,7 @@ The API stores avatars, [report screenshots](screenshots.md) and [screen recordi
 
 ## Local setup
 
-With `pnpm dev:api`, the API runs on the host and Docker Compose runs PostgreSQL. The default directory is `~/.puruz/uploads` under the home directory of the account running Java. Restarting the API or rebuilding the project leaves these files in place. To choose a different directory **before first startup**, use an absolute path in the server environment or root `.env`.
+The [production stack](self-hosting.md) uses a named volume at `/var/lib/puruz/uploads`. With `pnpm dev:api`, the API runs on the host and Docker or Podman runs PostgreSQL. The default directory is `~/.puruz/uploads` under the home directory of the account running Java. Restarting the API or rebuilding the project leaves these files in place. To choose a different directory **before first startup**, use an absolute path in the server environment or root `.env`.
 
 ```dotenv
 STORAGE_PROVIDER=local

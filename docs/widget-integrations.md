@@ -6,7 +6,9 @@ Pürüz currently uses local packages and a self-hosted browser script. All pack
 
 ## HTML and JavaScript
 
-Run `pnpm build:widget` in the Pürüz checkout. Copy `packages/widget/dist/puruz-widget.iife.js` to your site's public directory. The generated tag assumes the file is served at `/puruz-widget.iife.js`. Adjust `src` if needed and paste the tag before `</body>`.
+When using [the production stack](self-hosting.md), serve the script directly from your Pürüz origin, for example `https://bugs.example.org/puruz-widget.iife.js`. Set `data-api-url` to the same origin.
+
+To host your own copy, run `pnpm build:widget` in the Pürüz checkout. Copy `packages/widget/dist/puruz-widget.iife.js` to your site's public directory. The generated tag assumes the file is served at `/puruz-widget.iife.js`. Adjust `src` if needed and paste the tag before `</body>`.
 
 ```html
 <script

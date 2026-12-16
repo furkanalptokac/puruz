@@ -5,7 +5,7 @@ export default {
     'quickstart',
     group('Widget', ['widget-integrations', 'widget-language', 'report-diagnostics', 'screenshots', 'screen-recordings']),
     group('Dashboard', ['triage', 'dashboard-language', 'email-verification']),
-    group('Operations', ['development', 'storage', 'configuration']),
+    group('Operations', ['self-hosting', 'development', 'storage', 'configuration']),
     'api',
     'contributing',
   ],

@@ -20,7 +20,7 @@ test('every Markdown guide is included in the project site and sitemap', async (
 
 test('the homepage keeps local navigation and assets under /puruz/', async () => {
   const html = await readFile(new URL('index.html', build), 'utf8');
-  assert.ok(html.includes('/puruz/docs/quickstart/'));
+  assert.ok(html.includes('/puruz/docs/self-hosting/'));
   for (const [, url] of html.matchAll(/(?:src|href)="(\/[^"]*)"/g)) {
     assert.ok(url.startsWith('/puruz/'), url);
   }

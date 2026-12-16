@@ -9,7 +9,7 @@ const guides = [
   [Settings2, 'Customize the form', 'Set the language, theme, launcher and allowed sites.', 'widget-language'],
   [Monitor, 'Collect diagnostics', 'Choose what visitors can review and share with a report.', 'report-diagnostics'],
   [Inbox, 'Triage reports', 'Search the inbox, change status and add private notes.', 'triage'],
-  [Database, 'Store attachments', 'Configure local storage or a private S3 bucket and plan backups.', 'storage'],
+  [Database, 'Self-host Pürüz', 'Run Docker or Podman, configure HTTPS and back up your reports.', 'self-hosting'],
   [Braces, 'Use the API', 'Send a test request and explore the authenticated endpoints.', 'api'],
 ];
 
@@ -22,7 +22,7 @@ export default function Home() {
             <div className={styles.eyebrow}>Developer documentation</div>
             <h1>Bug reports, <br />in context.</h1>
             <p>Let visitors report a problem where it happens. Review their screen recordings, browser details and feedback in your own Pürüz dashboard.</p>
-            <Link className={styles.start} to="/docs/quickstart/">Get started <ArrowRight size={17} /></Link>
+            <Link className={styles.start} to="/docs/self-hosting/">Get started <ArrowRight size={17} /></Link>
           </div>
           <aside className={styles.example} aria-label="Example bug report">
             <div className={styles.meta}><span><CircleDot size={15} /> Open</span> <span>Checkout · #24</span></div>

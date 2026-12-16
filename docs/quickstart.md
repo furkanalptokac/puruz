@@ -2,6 +2,8 @@
 
 Run Pürüz locally, report an issue from the sample website, and follow it through the dashboard. You can complete this guide without setting up email or cloud storage.
 
+For a container-only deployment, follow [Self-host Pürüz](self-hosting.md). The steps below use a development checkout with a sample website.
+
 ## Start the project
 
 Use Java 21, Maven 3.9+, Node.js 24, pnpm 10.29.2 and either Docker or Podman with Compose. Start your engine, then run these commands in a new checkout.

@@ -1,5 +1,7 @@
 # Configuration
 
+For a container installation, use the [self-hosting guide](self-hosting.md) and its generated `.env.production`. The settings below describe local development.
+
 Copy the [environment template](https://github.com/furkanalptokac/puruz/blob/main/.env.example) to `.env` in the repository root for local development. Keep it out of version control. Restart the affected services after changes. Vite includes browser settings in production bundles at build time.
 
 ## Connections

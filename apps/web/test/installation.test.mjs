@@ -9,14 +9,14 @@ const adapters = {
 const key = 'pk_test';
 const api = 'https://api.example.org';
 
-test('each installation uses the same local adapter as its import', () => {
+test('each installation uses the same npm adapter as its import', () => {
   assert.deepEqual(Object.keys(integrations), ['html', ...Object.keys(adapters)]);
   assert.deepEqual(managers, ['npm', 'pnpm', 'yarn', 'bun']);
   for (const manager of managers) {
-    assert.equal(installCommand('html', manager), 'pnpm build:widget');
+    assert.equal(installCommand('html', manager), null);
     for (const [method, adapter] of Object.entries(adapters)) {
       const prefix = manager === 'npm' ? 'npm install' : manager + ' add';
-      assert.equal(installCommand(method, manager), prefix + ' file:./puruz/widget file:./puruz/' + adapter);
+      assert.equal(installCommand(method, manager), prefix + ' @puruz/widget @puruz/' + adapter);
       assert.ok(installationSnippet(method, key, api, '').includes("from '@puruz/" + adapter + "'"));
     }
   }
@@ -30,9 +30,9 @@ test('blank overrides keep the project label on all platforms', () => {
   }
 });
 
-test('HTML uses the local bundle and escapes attributes once', () => {
+test('HTML pins the CDN bundle and escapes attributes once', () => {
   const code = installationSnippet('html', 'key"att', api + '?a&b', '  "A&B" </script>  ');
-  assert.ok(code.includes('src="/puruz-widget.iife.js"'));
+  assert.ok(code.includes('src="https://cdn.jsdelivr.net/npm/@puruz/widget@0.1.0/dist/puruz-widget.iife.js"'));
   assert.ok(code.includes('data-project-key="key&quot;att"'));
   assert.ok(code.includes('data-api-url="' + api + '?a&amp;b"'));
   assert.ok(code.includes('data-button-label="&quot;A&amp;B&quot; &lt;/script&gt;"'));
@@ -54,4 +54,10 @@ test('SSR snippets specify a client boundary or render the root layout children 
   assert.equal(integrations.sveltekit.file, 'src/routes/+layout.svelte');
   assert.equal(installationSnippet('sveltekit', key, api, '').match(/{@render children\(\)}/g)?.length, 1);
   assert.doesNotMatch(installationSnippet('svelte', key, api, ''), /children/);
+});
+
+test('the self-hosted script uses the configured API origin and no CDN', () => {
+  const code = installationSnippet('html', key, api + '/', '', 'self');
+  assert.ok(code.includes('src="https://api.example.org/puruz-widget.iife.js"'));
+  assert.doesNotMatch(code, /jsdelivr/);
 });

@@ -13,7 +13,7 @@ import { Hint, Input } from '../../components/Fields';
 import { useI18n } from '../../i18n';
 import type { ProjectResponse } from '../../types/api';
 import { InstallCode } from './InstallCode';
-import { installCommand, installationSnippet, integrations, managers, type Integration, type PackageManager } from './installation';
+import { installCommand, installationSnippet, integrations, managers, type Integration, type PackageManager, type ScriptSource } from './installation';
 
 interface EmbedCodeModalProps {
   open: boolean;
@@ -60,11 +60,13 @@ export function EmbedCodeModal({ open, project, onClose, onCustomize }: EmbedCod
   const { messages } = useI18n();
   const [method, setMethod] = useState<Integration>('html');
   const [manager, setManager] = useState<PackageManager>('npm');
+  const [source, setSource] = useState<ScriptSource>(import.meta.env.VITE_API_BASE_URL === '/' ? 'self' : 'cdn');
   const [label, setLabel] = useState('');
 
   if (!open) return null;
   const { file, adapter } = integrations[method];
-  const snippet = installationSnippet(method, project.publicKey, getApiBaseUrl(), label);
+  const snippet = installationSnippet(method, project.publicKey, getApiBaseUrl(), label, source);
+  const command = installCommand(method, manager);
 
   return (
     <Modal size="embed" title={messages.install} icon={<Code2 size={18} />}
@@ -75,8 +77,8 @@ export function EmbedCodeModal({ open, project, onClose, onCustomize }: EmbedCod
         <div key={method} className="flex min-h-0 min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain p-6 max-[881px]:p-4 max-[741px]:overflow-visible max-[541px]:gap-4">
           <section className="grid min-w-0 shrink-0 gap-2.5">
             <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-              <h3 className="m-0 text-[14px] font-semibold">{adapter ? messages.installPackages : messages.buildScript}</h3>
-              {adapter && (
+              <h3 className="m-0 text-[14px] font-semibold">{adapter ? messages.installPackages : messages.scriptSource}</h3>
+              {adapter ? (
                 <div role="radiogroup" aria-label={messages.packageManager}
                   className="grid grid-cols-4 gap-0.5 rounded-lg border border-line bg-canvas p-0.5 max-[541px]:w-full">
                   {managers.map((name) => (
@@ -88,10 +90,19 @@ export function EmbedCodeModal({ open, project, onClose, onCustomize }: EmbedCod
                     </label>
                   ))}
                 </div>
+              ) : (
+                <div role="group" aria-label={messages.scriptSource} className="flex rounded-lg border border-line bg-canvas p-0.5">
+                  {(['self', 'cdn'] as const).map(id => (
+                    <button key={id} type="button" aria-pressed={source === id} onClick={() => setSource(id)}
+                      className="min-h-7 cursor-pointer rounded-md border-0 bg-transparent px-3 text-[12px] font-medium text-muted hover:text-content aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:text-content aria-pressed:shadow-(--shadow-card)">
+                      {id === 'self' ? messages.selfHosted : 'jsDelivr'}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-            <Hint className="wrap-anywhere">{adapter ? messages.localInstallHint : messages.buildScriptHint}</Hint>
-            <InstallCode value={installCommand(method, manager)} />
+            <Hint className="wrap-anywhere">{adapter ? messages.packageHint : source === 'self' ? messages.selfHostedHint : messages.cdnHint}</Hint>
+            {command && <InstallCode value={command} />}
           </section>
           <div className="relative shrink-0 border-t border-line pt-4">
             <button type="button" onClick={onCustomize}

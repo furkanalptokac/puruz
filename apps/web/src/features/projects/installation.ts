@@ -13,11 +13,14 @@ export type Integration = keyof typeof integrations;
 export const managers = ['npm', 'pnpm', 'yarn', 'bun'] as const;
 export type PackageManager = typeof managers[number];
 
+export type ScriptSource = 'cdn' | 'self';
+const widgetCdn = 'https://cdn.jsdelivr.net/npm/@puruz/widget@0.1.0/dist/puruz-widget.iife.js';
+
 export function installCommand(method: Integration, manager: PackageManager) {
   const { adapter } = integrations[method];
-  if (!adapter) return 'pnpm build:widget';
+  if (!adapter) return null;
   const command = manager === 'npm' ? 'npm install' : manager + ' add';
-  return `${command} file:./puruz/widget file:./puruz/${adapter}`;
+  return `${command} @puruz/widget @puruz/${adapter}`;
 }
 
 function attribute(value: string) {
@@ -30,14 +33,14 @@ function literal(value: string) {
     .replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 }
 
-export function installationSnippet(method: Integration, projectKey: string, apiUrl: string, label: string) {
+export function installationSnippet(method: Integration, projectKey: string, apiUrl: string, label: string, source: ScriptSource = 'cdn') {
   const buttonLabel = label.trim();
   const options = { projectKey, apiUrl, ...(buttonLabel ? { buttonLabel } : {}) };
   const entries = Object.entries(options);
   switch (method) {
     case 'html':
       return `<script
-  src="/puruz-widget.iife.js"
+  src="${source === 'cdn' ? widgetCdn : attribute(apiUrl.replace(/\/+$/, '') + '/puruz-widget.iife.js')}"
   data-project-key="${attribute(projectKey)}"
   data-api-url="${attribute(apiUrl)}"${buttonLabel ? '\n  data-button-label="' + attribute(buttonLabel) + '"' : ''}
   defer

@@ -19,6 +19,8 @@ node --test apps/docs/test/build.test.mjs
 
 CI uses Java 21 and a PostgreSQL 16 service for the API, including the [database-backed tests](triage.md#postgresql-integration-tests). The adapter tests build the widget, React, Vue, Angular and Svelte packages. Use Node.js 24 and the pnpm version in `package.json` to match CI.
 
+CI also starts [the production stack](self-hosting.md) with Docker and rootless Podman. In a disposable checkout and on a disposable engine, run `./scripts/self-host.sh up` followed by `PURUZ_TEST_ORIGIN=http://localhost:8090 node --test scripts/self-host.test.mjs`. This creates test accounts, submits a report and replaces the containers to check attachment access and persistence. Never use a live installation.
+
 ## Edit the guides
 
 The files in `docs/` feed both GitHub and Docusaurus. Add a Markdown file there and register its filename without the extension in `apps/docs/sidebars.js`. Use relative Markdown links for other guides. The site configuration and homepage live in `apps/docs/`.

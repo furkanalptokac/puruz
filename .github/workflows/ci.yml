@@ -68,3 +68,44 @@ jobs:
       - run: pnpm build:web
         env:
           VITE_API_BASE_URL: http://localhost:8080
+
+  containers:
+    name: Self-hosting on ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [docker, podman]
+    env:
+      CONTAINER_ENGINE: ${{ matrix.engine }}
+      PODMAN_COMPOSE_PROVIDER: podman-compose
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Install rootless Podman Compose provider
+        if: matrix.engine == 'podman'
+        run: |
+          pipx install podman-compose==1.5.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          podman info --format '{{.Host.Security.Rootless}}' | grep true
+      - name: Check development PostgreSQL
+        run: |
+          node scripts/db.mjs up
+          node scripts/db.mjs down
+      - name: Start a fresh installation
+        run: |
+          ./scripts/self-host.sh init
+          while IFS='=' read -r key value; do
+            case "$key" in PURUZ_DB_PASSWORD|PURUZ_JWT_SECRET) echo "::add-mask::$value" ;; esac
+          done < .env.production
+          ./scripts/self-host.sh up
+      - name: Test report isolation and persistent storage
+        run: PURUZ_TEST_ORIGIN=http://localhost:8090 node --test scripts/self-host.test.mjs
+      - name: Stop test stack
+        if: always()
+        run: if test -f .env.production; then ./scripts/self-host.sh down; fi

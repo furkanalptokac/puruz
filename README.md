@@ -14,6 +14,8 @@
 
 Pürüz lets people report a bug without leaving your website. They can attach a screenshot or a short silent recording and review the technical details they share. You can search reports, change their status and leave private notes in the dashboard.
 
+![Dashboard showing a high-priority checkout report, its status and browser details](docs/assets/dashboard.png)
+
 ## Quick start
 
 Use Java 21, Maven 3.9+, Node.js 24, pnpm 10.29.2 and Docker with Compose. Start Docker, then run the following in a new checkout. Keep your existing `.env` if you have one.
@@ -34,6 +36,8 @@ pnpm dev
 `pnpm dev` runs PostgreSQL in Docker and starts the API and both Vite servers on the host. It reuses running services. Ctrl+C stops the apps it launched. Use `pnpm db:down` to stop PostgreSQL. See [local development](docs/development.md) for individual commands and logs.
 
 ## Embed the widget
+
+![A visitor reporting the same checkout problem from a pricing page](docs/assets/widget.png)
 
 Run `pnpm build:widget` and serve `packages/widget/dist/puruz-widget.iife.js` from your site's public directory. Replace the public key and API origin below, then add the tag before `</body>`.
 

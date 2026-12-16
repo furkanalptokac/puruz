@@ -33,7 +33,11 @@ The demo needs a project key before it can submit reports. If the demo opened au
 
 Open the floating button. Try **Checkout freezes** as the title and **The spinner keeps running after I press Pay** as the description. Choose **High**, review the technical details and submit.
 
+![The report form on the example pricing page](./assets/widget.png)
+
 In the dashboard, refresh the inbox. Search for `checkout spinner` to match words across the title and description. Set the report to **In Progress**, add an internal note and check the timeline. The visitor cannot read your notes.
+
+![A sample checkout report in the dashboard](./assets/dashboard.png)
 
 ## Where to go next
 

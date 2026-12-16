@@ -24,5 +24,25 @@
     "svelte": "^5.46.1",
     "@sveltejs/package": "^2.5.0"
   },
-  "svelte": "./dist/index.js"
+  "svelte": "./dist/index.js",
+  "description": "Svelte and SvelteKit component for the Pürüz bug report widget",
+  "license": "MIT",
+  "homepage": "https://furkanalptokac.github.io/puruz/docs/widget-integrations/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/furkanalptokac/puruz.git",
+    "directory": "packages/svelte"
+  },
+  "bugs": {
+    "url": "https://github.com/furkanalptokac/puruz/issues"
+  },
+  "files": [
+    "dist/index.d.ts",
+    "dist/index.js",
+    "dist/PuruzWidget.svelte",
+    "dist/PuruzWidget.svelte.d.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

@@ -1,7 +1,10 @@
 # Environment & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+.npmrc
+*.dump
+backups/
 
 # Java / Spring Boot / Maven
 apps/api/target/

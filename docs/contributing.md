@@ -1,5 +1,7 @@
 # Contributing
 
+Read the [pull request guide](https://github.com/furkanalptokac/puruz/blob/main/CONTRIBUTING.md). Use [private reporting](https://github.com/furkanalptokac/puruz/blob/main/SECURITY.md) for security issues.
+
 Start with [local development](development.md). Keep code, commit messages and documentation in English. Add tests for the behavior you change. Update the root README and the relevant guide together. For HTTP changes, update the [API reference](api.md) and Postman collection.
 
 ## Run checks

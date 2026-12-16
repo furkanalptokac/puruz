@@ -77,7 +77,7 @@ PostgreSQL stores reports and file metadata. The API saves uploads in `~/.puruz/
 
 Run `pnpm docs:dev` to read the [local documentation](http://localhost:3000/puruz/). Run `pnpm docs:build` to check the production site. The Markdown guides above are available directly in this repository before the first Pages deployment.
 
-See [Contributing](docs/contributing.md) for the test commands, CI checks and documentation workflow. Update the README and guides alongside product changes.
+See [Contributing](CONTRIBUTING.md) for the pull request process and [development checks](docs/contributing.md) for test commands. Report vulnerabilities privately through the [security policy](SECURITY.md).
 
 ## License
 

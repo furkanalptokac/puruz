@@ -1,0 +1,50 @@
+:root {
+  --ifm-color-primary: #365c49;
+  --ifm-color-primary-dark: #305341;
+  --ifm-color-primary-darker: #2d4e3e;
+  --ifm-color-primary-darkest: #264033;
+  --ifm-color-primary-light: #3b6550;
+  --ifm-color-primary-lighter: #3e6a54;
+  --ifm-color-primary-lightest: #46775e;
+  --ifm-background-color: #f9f9f8;
+  --ifm-background-surface-color: #f9f9f8;
+  --ifm-font-color-base: #22252c;
+  --ifm-font-family-base: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ifm-code-font-size: 88%;
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-height: 4.25rem;
+  --ifm-footer-padding-vertical: 1.5rem;
+  --paper: #fff;
+  --muted: #606775;
+  --rule: #dce0df;
+  --tint: #e9f0eb;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #91d2af;
+  --ifm-color-primary-dark: #78c79c;
+  --ifm-color-primary-darker: #6bc193;
+  --ifm-color-primary-darkest: #49ac76;
+  --ifm-color-primary-light: #aaddc2;
+  --ifm-color-primary-lighter: #b7e3cb;
+  --ifm-color-primary-lightest: #ddf2e6;
+  --ifm-background-color: #17191d;
+  --ifm-background-surface-color: #17191d;
+  --ifm-font-color-base: #e0e2e7;
+  --paper: #202329;
+  --muted: #b5bcc8;
+  --rule: #383e47;
+  --tint: #24372e;
+}
+
+.navbar { border-bottom: 1px solid var(--rule); }
+.navbar__title { font-size: 1.35rem; letter-spacing: -.04em; }
+.navbar__logo { margin-right: .35rem; }
+[data-theme='dark'] .navbar__logo { filter: brightness(2.2); }
+.navbar__link, .menu, .footer { font-size: .93rem; }
+.footer { background: transparent; border-top: 1px solid var(--rule); }
+.footer__links { margin-bottom: 0; }
+.markdown h1 { font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.04em; }
+.markdown h2 { font-size: 1.55rem; letter-spacing: -.025em; }
+.markdown table { font-size: .92rem; }
+.markdown a { text-underline-offset: .18em; }

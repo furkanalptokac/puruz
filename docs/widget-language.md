@@ -68,7 +68,7 @@ Project responses also retain the top-level `widgetLanguage` for older clients. 
 
 `GET /api/v1/widget-settings` requires the project's public key in the `X-Puruz-Key` header. No bearer token or cookies are required. A 200 response contains only the eight public settings shown above and uses `Cache-Control: no-store`. Keep sensitive data out of button labels.
 
-A missing or invalid key returns 401. As with ingestion, an Origin header outside a configured project's allowed list returns 403. Requests without an Origin header are accepted with a valid key. The [Postman collection](postman/Puruz.postman_collection.json) includes both widget endpoints.
+A missing or invalid key returns 401. As with ingestion, an Origin header outside a configured project's allowed list returns 403. Requests without an Origin header are accepted with a valid key. The [Postman collection](https://github.com/furkanalptokac/puruz/blob/main/docs/postman/Puruz.postman_collection.json) includes both widget endpoints.
 
 ## Host styling
 

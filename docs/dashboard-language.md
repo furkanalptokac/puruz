@@ -40,4 +40,4 @@ The Spring exception handler adds a stable `code` to application errors. A valid
 
 A blank value takes precedence over a length error. The client uses the field name and constraint to choose a translation. Responses outside the application exception handler or from older servers may omit the codes. The dashboard falls back to a localized message for the operation or HTTP status.
 
-When adding a service error, give it a stable identifier in [ErrorCode.java](../apps/api/src/main/java/com/puruz/api/common/ErrorCode.java). Add dashboard translations to [en.ts](../apps/web/src/i18n/en.ts) and [tr.ts](../apps/web/src/i18n/tr.ts). Keep existing identifiers stable when editing the wording.
+When adding a service error, give it a stable identifier in [ErrorCode.java](https://github.com/furkanalptokac/puruz/blob/main/apps/api/src/main/java/com/puruz/api/common/ErrorCode.java). Add dashboard translations to [en.ts](https://github.com/furkanalptokac/puruz/blob/main/apps/web/src/i18n/en.ts) and [tr.ts](https://github.com/furkanalptokac/puruz/blob/main/apps/web/src/i18n/tr.ts). Keep existing identifiers stable when editing the wording.

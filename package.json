@@ -1,6 +1,7 @@
 {
   "name": "puruz",
   "private": true,
+  "packageManager": "pnpm@10.29.2",
   "description": "Open-source, self-hostable bug report widget and triage dashboard",
   "scripts": {
     "db:up": "docker compose up -d",
@@ -9,6 +10,9 @@
     "dev:api": "node scripts/dev-api.mjs",
     "dev:web": "pnpm --filter @puruz/web dev",
     "dev:widget": "pnpm --filter @puruz/widget dev",
+    "docs:dev": "pnpm --filter @puruz/docs start",
+    "docs:build": "pnpm --filter @puruz/docs build",
+    "docs:serve": "pnpm --filter @puruz/docs serve",
     "build:web": "pnpm --filter @puruz/web build",
     "build:widget": "pnpm --filter @puruz/widget build",
     "build:react": "pnpm --filter @puruz/react... build",

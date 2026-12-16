@@ -10,7 +10,6 @@ export default defineConfig({
       formats: ['es', 'iife'],
     },
     minify: 'esbuild',
-    sourcemap: true,
   },
   server: {
     port: 5174,

@@ -8,7 +8,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/puruz-widget.es.js"
-    }
+    },
+    "./browser": "./dist/puruz-widget.iife.js"
   },
   "scripts": {
     "dev": "vite --port 5174",
@@ -19,5 +20,26 @@
   "devDependencies": {
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "unpkg": "./dist/puruz-widget.iife.js",
+  "jsdelivr": "./dist/puruz-widget.iife.js",
+  "description": "Framework-free bug report widget for self-hosted Pürüz",
+  "license": "MIT",
+  "homepage": "https://furkanalptokac.github.io/puruz/docs/widget-integrations/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/furkanalptokac/puruz.git",
+    "directory": "packages/widget"
+  },
+  "bugs": {
+    "url": "https://github.com/furkanalptokac/puruz/issues"
+  },
+  "files": [
+    "dist/index.d.ts",
+    "dist/puruz-widget.es.js",
+    "dist/puruz-widget.iife.js"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -10,6 +10,7 @@ for (const adapter of ['widget', 'react', 'vue', 'angular', 'svelte']) {
   delete manifest.devDependencies;
   await mkdir(target, { recursive: true });
   await cp(join(source, 'dist'), join(target, 'dist'), { recursive: true });
+  await cp(join(source, 'README.md'), join(target, 'README.md'));
   await cp('LICENSE', join(target, 'LICENSE'));
   await writeFile(join(target, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 }

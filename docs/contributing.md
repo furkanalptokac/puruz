@@ -32,3 +32,11 @@ Run `pnpm docs:dev` and open [the local site](http://localhost:3000/puruz/). Use
 The Documentation workflow builds on pull requests and pushes to `main`. It also runs when the repository becomes public. Only public builds from `main` outside pull requests can upload and deploy a site.
 
 For the first publication, select **GitHub Actions** under **Settings → Pages → Build and deployment → Source** once Pages is available. If the visibility change triggered a run before setup, run **Actions → Documentation → Run workflow** on `main`. Subsequent pushes publish to [furkanalptokac.github.io/puruz](https://furkanalptokac.github.io/puruz/).
+
+## Package the widget
+
+Run `pnpm pack:integrations` from the repository root. It builds the widget and four adapters, runs integration tests and checks the exact contents of each npm archive in `dist/npm`. Source workspaces and local file installs stay private. Only the generated tarballs have public package manifests.
+
+For a release, update the version and check adapter peer ranges. Install the tarballs together in a clean project with the matching frameworks and test the browser script and ES module. Compare the files listed by `npm publish --dry-run ./dist/npm/puruz-widget-<version>.tgz` with the intended release. Use the approved version in place of `<version>`.
+
+Publish the tested core archive first with `npm publish ./dist/npm/puruz-widget-<version>.tgz --access public`. Verify `npm view @puruz/widget@<version> dist.integrity` against the packaging output. Repeat for React, Vue, Angular and Svelte individually. Verify a clean registry install before updating dashboard snippets, the README and installation guide. Never commit npm credentials.

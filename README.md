@@ -65,7 +65,7 @@ The self-hosted stack already serves `/puruz-widget.iife.js`. Replace the host a
 ></script>
 ```
 
-For React, Vue, Angular or Svelte, run `pnpm build:integrations` and follow the [local package instructions](docs/widget-integrations.md). The dashboard also generates examples for Next.js, Nuxt and SvelteKit. The packages are not yet published to npm.
+For React, Vue, Angular or Svelte, run `pnpm build:integrations` and follow the [local package instructions](docs/widget-integrations.md). The dashboard also generates examples for Next.js, Nuxt and SvelteKit. See the [widget](packages/widget/README.md), [React](packages/react/README.md), [Vue](packages/vue/README.md), [Angular](packages/angular/README.md) and [Svelte](packages/svelte/README.md) examples.
 
 ## Guides
 
@@ -93,6 +93,8 @@ PostgreSQL stores reports and file metadata. The API saves uploads in a private 
 | `packages/widget` | Framework-free widget and demo |
 | `packages/{react,vue,angular,svelte}` | Framework adapters |
 | `docs` and `apps/docs` | Markdown guides and the Docusaurus site |
+
+Run `pnpm pack:integrations` to [build and inspect npm archives](docs/contributing.md#package-the-widget) without publishing.
 
 Run `pnpm docs:dev` to read the [local documentation](http://localhost:3000/puruz/). Run `pnpm docs:build` to check the production site. The same Markdown guides live in this repository.
 

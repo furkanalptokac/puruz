@@ -21,6 +21,7 @@
     "build:svelte": "pnpm --filter @puruz/svelte... build",
     "build:integrations": "pnpm --filter \"./packages/*\" -r run build && node scripts/stage-integrations.mjs",
     "test:integrations": "pnpm build:integrations && node --test scripts/integrations.test.mjs",
+    "pack:integrations": "pnpm test:integrations && node scripts/pack-integrations.mjs",
     "test:api": "mvn -f apps/api/pom.xml test"
   }
 }

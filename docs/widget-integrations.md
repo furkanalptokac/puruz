@@ -2,7 +2,7 @@
 
 Open a project and choose **Install widget**. Pick your framework to get a snippet with that project's public key and the dashboard's API base URL. Use an API URL reachable from the visitor's browser. Check the project's [allowed origins](widget-language.md#site-access) for each site that will embed it.
 
-Pürüz currently uses local packages and a self-hosted browser script. All packages are private. The commands below run from a checkout with workspace dependencies installed using `pnpm install`.
+The production stack serves a browser script directly. For local packages use a checkout with workspace dependencies installed using `pnpm install`. See the [package guide](contributing.md#package-the-widget) to test distributable archives.
 
 ## HTML and JavaScript
 

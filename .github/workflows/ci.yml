@@ -64,7 +64,7 @@ jobs:
       - run: node --test scripts/dev-log.test.mjs scripts/database.test.mjs
       - run: pnpm --filter @puruz/web test
       - run: pnpm --filter @puruz/widget test
-      - run: pnpm test:integrations
+      - run: pnpm pack:integrations
       - run: pnpm build:web
         env:
           VITE_API_BASE_URL: http://localhost:8080

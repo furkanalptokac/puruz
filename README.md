@@ -18,12 +18,13 @@ Pürüz lets people report a bug without leaving your website. They can attach a
 
 ## Quick start
 
-Use Java 21, Maven 3.9+, Node.js 24, pnpm 10.29.2 and Docker with Compose. Start Docker, then run the following in a new checkout. Keep your existing `.env` if you have one.
+Use Java 21, Maven 3.9+, Node.js 24, pnpm 10.29.2 and either Docker or Podman with Compose. Start your engine, then run the following in a new checkout. Keep your existing `.env` if you have one.
 
 ```bash
 git clone https://github.com/furkanalptokac/puruz.git
 cd puruz
 cp .env.example .env
+# For Podman, set CONTAINER_ENGINE=podman in .env.
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -33,7 +34,7 @@ pnpm dev
 3. Replace `YOUR_PUBLIC_KEY` in `http://localhost:5174/demo/index.html?key=YOUR_PUBLIC_KEY` and open it in your browser.
 4. Submit a report from the demo, then refresh the inbox. Press `?` in the dashboard for keyboard shortcuts.
 
-`pnpm dev` runs PostgreSQL in Docker and starts the API and both Vite servers on the host. It reuses running services. Ctrl+C stops the apps it launched. Use `pnpm db:down` to stop PostgreSQL. See [local development](docs/development.md) for individual commands and logs.
+`pnpm dev` runs PostgreSQL in a container and starts the API and both Vite servers on the host. It reuses running services. Ctrl+C stops the apps it launched. Use `pnpm db:down` to stop PostgreSQL. See [local development](docs/development.md) for individual commands and logs.
 
 ## Embed the widget
 

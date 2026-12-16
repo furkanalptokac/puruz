@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: docker.io/library/postgres:16-alpine
     container_name: puruz-postgres
     restart: unless-stopped
     environment:
@@ -8,11 +8,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-puruz}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-puruz_dev_password}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - puruz_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-puruz} -d ${POSTGRES_DB:-puruz}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-puruz} -d ${POSTGRES_DB:-puruz}"]
       interval: 5s
       timeout: 5s
       retries: 5

@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { engine } from './database.mjs';
 import { compactApiEnv, formatLine } from './dev-log.mjs';
 
 const windows = process.platform === 'win32';
@@ -43,7 +44,7 @@ async function checkDatabase(api) {
   const response = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' })
     .catch(() => null);
   if (!response?.ok || (await response.json()).status !== 'UP') {
-    throw new Error(`API health check failed at ${url}. Check PostgreSQL with "docker compose ps".`);
+    throw new Error(`API health check failed at ${url}. Check PostgreSQL with "${engine()} compose ps".`);
   }
 }
 
@@ -120,7 +121,8 @@ async function main() {
     matches: body => body.includes('/@vite/client') && body.includes(service.marker),
   }));
 
-  // Check every port before launching anything, including Docker Compose.
+  // Check every port before launching anything, including Compose.
+  engine();
   const services = [api, ...frontends];
   await Promise.all(services.map(async service => {
     service.active = await running(service);

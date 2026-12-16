@@ -4,12 +4,13 @@ Run Pürüz locally, report an issue from the sample website, and follow it thro
 
 ## Start the project
 
-Use Java 21, Maven 3.9+, Node.js 24, pnpm 10.29.2 and Docker with Compose. Start Docker, then run these commands in a new checkout.
+Use Java 21, Maven 3.9+, Node.js 24, pnpm 10.29.2 and either Docker or Podman with Compose. Start your engine, then run these commands in a new checkout.
 
 ```bash
 git clone https://github.com/furkanalptokac/puruz.git
 cd puruz
 cp .env.example .env
+# For Podman, set CONTAINER_ENGINE=podman in .env.
 pnpm install --frozen-lockfile
 pnpm dev
 ```

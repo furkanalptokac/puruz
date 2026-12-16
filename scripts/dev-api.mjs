@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
  * IDE-independent dev runner for Pürüz Spring Boot API:
- * 1. Ensures PostgreSQL is running via Docker Compose.
+ * 1. Ensures PostgreSQL is running via Compose.
  * 2. Starts Spring Boot (`mvn spring-boot:run`) with spring-boot-devtools active.
  * 3. Watches `apps/api/src` and runs `mvn compile -q` on changes so DevTools hot-restarts in ~1s.
  */
 
-import { spawn, spawnSync } from 'node:child_process';
+import { database } from './database.mjs';
+import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -15,12 +16,10 @@ const apiDir = resolve(rootDir, 'apps/api');
 const srcDir = resolve(apiDir, 'src');
 
 console.log('[puruz] Ensuring PostgreSQL is running...');
-const dbResult = spawnSync('docker', ['compose', 'up', '-d', '--wait'], {
-  cwd: rootDir,
-  stdio: 'inherit',
-});
-if (dbResult.status !== 0) {
-  console.error('[puruz] Failed to start PostgreSQL. Is Docker Desktop running?');
+try {
+  await database('up');
+} catch (error) {
+  console.error('[puruz]', error.message);
   process.exit(1);
 }
 

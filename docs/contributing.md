@@ -8,7 +8,7 @@ Start with [local development](development.md). Keep code, commit messages and d
 
 ```bash
 pnpm test:api
-node --test scripts/dev-log.test.mjs
+node --test scripts/dev-log.test.mjs scripts/database.test.mjs
 pnpm --filter @puruz/web test
 pnpm --filter @puruz/widget test
 pnpm test:integrations

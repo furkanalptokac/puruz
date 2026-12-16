@@ -4,8 +4,8 @@
   "packageManager": "pnpm@10.29.2",
   "description": "Open-source, self-hostable bug report widget and triage dashboard",
   "scripts": {
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
+    "db:up": "node scripts/db.mjs up",
+    "db:down": "node scripts/db.mjs down",
     "dev": "node scripts/dev-all.mjs",
     "dev:api": "node scripts/dev-api.mjs",
     "dev:web": "pnpm --filter @puruz/web dev",

@@ -6,12 +6,13 @@ Copy the [environment template](https://github.com/furkanalptokac/puruz/blob/mai
 
 | Setting | Local default | Purpose |
 | --- | --- | --- |
+| `CONTAINER_ENGINE` | `docker` | Development engine, either `docker` or `podman` |
 | `SERVER_PORT` | `8080` | Spring API port |
 | `VITE_API_BASE_URL` | `http://localhost:8080` | API origin used by the dashboard |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated dashboard origins |
 | `POSTGRES_DB`, `POSTGRES_USER` | `puruz` | Local database and login |
 | `POSTGRES_PORT` | `5432` | PostgreSQL port on the host |
-| `POSTGRES_VOLUME_NAME` | `puruz_pgdata` | Docker volume for local PostgreSQL data |
+| `POSTGRES_VOLUME_NAME` | `puruz_pgdata` | Named volume for local PostgreSQL data |
 
 The root Compose file runs PostgreSQL. The API runs on the host. If the API runs on another host or in a container, configure `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` for its PostgreSQL connection. The `POSTGRES_PASSWORD` example is for local development only.
 

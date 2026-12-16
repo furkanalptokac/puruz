@@ -61,7 +61,7 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter '!@puruz/docs'
-      - run: node --test scripts/dev-log.test.mjs
+      - run: node --test scripts/dev-log.test.mjs scripts/database.test.mjs
       - run: pnpm --filter @puruz/web test
       - run: pnpm --filter @puruz/widget test
       - run: pnpm test:integrations

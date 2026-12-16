@@ -13,6 +13,5 @@ export default defineConfig({
       external: ['react', 'react/jsx-runtime', '@puruz/widget'],
     },
     minify: 'esbuild',
-    sourcemap: true,
   },
 });

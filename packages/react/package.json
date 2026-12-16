@@ -23,5 +23,23 @@
     "react": "^19.1.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "description": "React and Next.js component for the Pürüz bug report widget",
+  "license": "MIT",
+  "homepage": "https://furkanalptokac.github.io/puruz/docs/widget-integrations/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/furkanalptokac/puruz.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/furkanalptokac/puruz/issues"
+  },
+  "files": [
+    "dist/index.d.ts",
+    "dist/puruz-react.es.js"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

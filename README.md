@@ -65,7 +65,18 @@ The self-hosted stack already serves `/puruz-widget.iife.js`. Replace the host a
 ></script>
 ```
 
-For React, Vue, Angular or Svelte, run `pnpm build:integrations` and follow the [local package instructions](docs/widget-integrations.md). The dashboard also generates examples for Next.js, Nuxt and SvelteKit. See the [widget](packages/widget/README.md), [React](packages/react/README.md), [Vue](packages/vue/README.md), [Angular](packages/angular/README.md) and [Svelte](packages/svelte/README.md) examples.
+### Install from npm
+
+Use [@puruz/widget](https://www.npmjs.com/package/@puruz/widget) alone for JavaScript or TypeScript. For a framework, run one of these commands in your application.
+
+```sh
+npm install @puruz/widget @puruz/react    # React or Next.js
+npm install @puruz/widget @puruz/vue      # Vue or Nuxt
+npm install @puruz/widget @puruz/angular  # Angular
+npm install @puruz/widget @puruz/svelte   # Svelte or SvelteKit
+```
+
+Choose **Install widget** in the dashboard to copy a project-specific snippet. The [installation guide](docs/widget-integrations.md) covers all eight setups, local builds and the versioned CDN script.
 
 ## Guides
 
